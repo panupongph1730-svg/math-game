@@ -1,0 +1,2416 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>คณิตเหมือนเล่นเกม</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&family=Mitr:wght@400;500;600&display=swap">
+<style>
+/* Layout: ทะเลยามเย็น ฟองสบู่ลอย หน้าจอเดียวเปลี่ยนฉาก (intro > ด่าน > เลเวล > บทเรียน > เล่น > สรุป) */
+:root{
+  --sea0:#05203d; --sea1:#0a3d70; --sea2:#1565a8; --foam:#eaf8ff; --foam2:#b9dff2;
+  --sun:#ffd23f; --coral:#ff6f61; --mint:#34e3b0; --sky:#52c8f5; --violet:#a98bff; --pink:#ff8fc7; --orange:#ff9f43;
+  --ink:#04182e; --glass:rgba(255,255,255,.08); --line:rgba(255,255,255,.18);
+  --f-display:'Mitr','Noto Sans Thai','Sarabun',system-ui,sans-serif;
+  --f-body:'Mali','Noto Sans Thai','Sarabun',system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{margin:0;background:var(--sea0);color:var(--foam);font-family:var(--f-body);font-size:18px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-tap-highlight-color:transparent;overflow-x:hidden;-webkit-user-select:none;user-select:none}
+.sea{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(900px 600px at 15% -10%,#1c7fcf55,transparent 60%),radial-gradient(800px 600px at 100% 100%,#34e3b025,transparent 60%),linear-gradient(180deg,var(--sea1),var(--sea0) 70%)}
+.bubbles{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bubbles i{position:absolute;bottom:-120px;border-radius:50%;
+  background:radial-gradient(circle at 30% 28%,rgba(255,255,255,.75) 0 7%,rgba(255,255,255,.12) 22%,rgba(255,255,255,.04) 70%);
+  border:1px solid rgba(255,255,255,.28);animation:floatUp linear infinite}
+@keyframes floatUp{0%{transform:translate(0,0)}50%{transform:translate(var(--sw),-60vh)}100%{transform:translate(0,-130vh)}}
+.app{position:relative;z-index:1;max-width:980px;margin:0 auto;padding-block:14px 48px;min-height:100dvh}
+.screen{animation:scrIn .55s cubic-bezier(.2,.9,.3,1) both}
+@keyframes scrIn{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:none}}
+[hidden]{display:none!important}
+h2,h3{font-family:var(--f-display);font-weight:500;margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+
+/* ปุ่มฟองสบู่ */
+.bub{--c:var(--sky);position:relative;border:0;cursor:pointer;font-family:var(--f-display);color:var(--ink);
+  background:radial-gradient(circle at 28% 22%,rgba(255,255,255,.95) 0 6%,rgba(255,255,255,0) 7%),linear-gradient(160deg,var(--c),color-mix(in srgb,var(--c) 62%,#0a3d70));
+  box-shadow:0 6px 0 rgba(0,0,0,.28),inset 0 -8px 14px rgba(0,0,0,.12),inset 0 8px 12px rgba(255,255,255,.35);
+  transition:transform .14s cubic-bezier(.3,1.6,.5,1),box-shadow .14s,filter .2s;touch-action:manipulation}
+.bub:hover{transform:translateY(-2px) scale(1.02);filter:brightness(1.06)}
+.bub:active,.bub.squish{transform:translateY(5px) scale(1.04,.93);box-shadow:0 1px 0 rgba(0,0,0,.28),inset 0 -4px 10px rgba(0,0,0,.12)}
+.bub[disabled]{filter:grayscale(.7) brightness(.7);cursor:not-allowed;transform:none}
+.big{font-size:clamp(1.3rem,4.5vw,1.8rem);padding:16px 44px;border-radius:999px}
+.ghost{border:1px solid var(--line);background:var(--glass);border-radius:999px;padding:8px 16px;cursor:pointer;font-family:var(--f-body);font-weight:600;transition:background .2s,transform .12s}
+.ghost:hover{background:rgba(255,255,255,.16)}
+.ghost:active{transform:scale(.95)}
+
+/* หยดน้ำแตก */
+.burst{position:fixed;left:0;top:0;width:0;height:0;z-index:99;pointer-events:none}
+.burst .ring{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:3px solid rgba(255,255,255,.9);box-shadow:0 0 18px rgba(82,200,245,.7)}
+.burst .drop{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;
+  background:radial-gradient(circle at 35% 30%,#fff,var(--dc,#52c8f5) 60%)}
+
+/* ฉากเปิด */
+.intro{min-height:calc(100dvh - 80px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center}
+.title{font-family:var(--f-display);font-weight:600;font-size:clamp(3rem,13vw,6.4rem);line-height:1.2;margin:0}
+.title .ln{display:block}
+.title .ch{display:inline-block;color:var(--foam);text-shadow:0 4px 0 var(--sea2),0 12px 28px rgba(82,200,245,.5);
+  animation:chIn .85s cubic-bezier(.2,1.4,.4,1) backwards,chWave 3.4s ease-in-out infinite;animation-delay:calc(var(--i)*75ms + 150ms),calc(var(--i)*140ms + 1.8s)}
+.title .ln:nth-child(2) .ch{color:var(--sun);text-shadow:0 4px 0 #b9741a,0 12px 28px rgba(255,210,63,.35)}
+@keyframes chIn{from{opacity:0;transform:translateY(60px) scale(.3) rotate(-14deg);filter:blur(12px)}}
+.title.scatter .ch{animation:chOut 1s cubic-bezier(.5,0,.9,.4) forwards;animation-delay:calc(var(--i)*28ms)}
+@keyframes chOut{to{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(1.8);filter:blur(14px)}}
+.tag{margin:0;color:var(--foam2);font-size:1.15rem;animation:fadeUp .8s 1.6s backwards}
+.intro .big{animation:fadeUp .8s 1.9s backwards,bobBtn 2.4s 2.8s ease-in-out infinite}
+.hintline{margin:0;font-size:.95rem;color:var(--foam2);opacity:.8;animation:fadeUp .8s 2.2s backwards}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}}
+@keyframes bobBtn{50%{transform:translateY(-6px)}}
+.intro.leaving .tag,.intro.leaving .big,.intro.leaving .hintline{transition:opacity .5s,transform .6s;opacity:0;transform:translateY(30px);animation:none}
+
+/* แถบบน */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-block:6px 14px}
+.top .brand{font-family:var(--f-display);font-size:1.05rem;color:var(--sun);flex:1;text-align:center;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 14px;border-radius:999px;background:var(--glass);border:1px solid var(--line);font-weight:700;white-space:nowrap}
+
+/* เลือกด่าน */
+.head{text-align:center;margin-bottom:20px}
+.head h2{font-size:clamp(1.8rem,6vw,2.6rem)}
+.head p{margin:4px 0 0;color:var(--foam2)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px}
+.rise{animation:rise .8s cubic-bezier(.2,1.25,.4,1) backwards;animation-delay:calc(var(--i)*120ms + 250ms)}
+@keyframes rise{from{opacity:0;transform:translateY(90px) scale(.7);filter:blur(8px)}}
+.stage{--c:var(--sky);display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 14px 18px;border-radius:34px;text-align:center;
+  background:var(--glass);border:1px solid var(--line);cursor:pointer;min-width:0;transition:transform .18s cubic-bezier(.3,1.5,.5,1),background .2s}
+.stage:hover{transform:translateY(-6px);background:rgba(255,255,255,.14)}
+.stage:active{transform:scale(.95)}
+.orb{--c:var(--sky);width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-display);font-size:1.6rem;color:var(--ink);font-weight:600;line-height:1;
+  background:radial-gradient(circle at 28% 22%,rgba(255,255,255,.95) 0 6%,rgba(255,255,255,0) 7%),linear-gradient(160deg,var(--c),color-mix(in srgb,var(--c) 60%,#0a3d70));
+  box-shadow:0 6px 0 rgba(0,0,0,.25),inset 0 -8px 14px rgba(0,0,0,.12),inset 0 8px 12px rgba(255,255,255,.4)}
+.stage .orb{animation:bob 3.4s ease-in-out infinite;animation-delay:calc(var(--i)*-.5s)}
+@keyframes bob{50%{transform:translateY(-7px)}}
+.stage h3{font-size:1.1rem;line-height:1.35}
+.stage small{color:var(--foam2);font-weight:700}
+
+/* เลเวล */
+.lvlist{display:flex;flex-direction:column;gap:14px;max-width:640px;margin:0 auto}
+.lv{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:28px;background:var(--glass);border:1px solid var(--line)}
+.lv .orb{width:66px;height:66px;font-size:1.5rem;flex:none}
+.lv.locked{opacity:.55}
+.lv.locked .orb{filter:grayscale(1) brightness(.7)}
+.lv .info{flex:1;min-width:0}
+.lv .info b{font-family:var(--f-display);font-weight:500;display:block;line-height:1.3}
+.lv .st{color:var(--sun);letter-spacing:2px;font-size:1.1rem}
+.lv .st s{color:rgba(255,255,255,.25);text-decoration:none}
+.lv .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.lv .bub{padding:8px 22px;border-radius:999px;font-size:1rem}
+
+/* บทเรียน */
+.card{background:var(--glass);border:1px solid var(--line);border-radius:30px;padding:22px;max-width:680px;margin:0 auto}
+.lesson h2{font-size:clamp(1.5rem,5vw,2.1rem);color:var(--sun);margin-bottom:8px}
+.lesson .body{font-size:1.1rem}
+.lesson .ex{margin:16px 0;padding:16px;border-radius:22px;background:rgba(5,32,61,.55);border:1px dashed var(--foam2)}
+.lesson .ex h3{font-size:1rem;color:var(--mint);margin-bottom:6px}
+.lesson .go{display:flex;justify-content:center;margin-top:18px}
+
+/* เล่น */
+.phead{display:flex;align-items:center;gap:12px;max-width:680px;margin:0 auto 12px}
+.prog{flex:1;height:14px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.prog b{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--mint),var(--sun));transition:width .5s cubic-bezier(.3,1.3,.5,1)}
+.q{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.qcard{padding:22px 20px;border-radius:30px;background:var(--glass);border:1px solid var(--line);animation:qIn .45s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes qIn{from{opacity:0;transform:translateX(40px) scale(.97)}}
+.qtext{font-family:var(--f-display);font-weight:400;font-size:clamp(1.25rem,4.6vw,1.9rem);line-height:1.6;overflow-wrap:anywhere}
+.qtype{font-size:.85rem;color:var(--mint);font-weight:700;margin-bottom:6px;letter-spacing:.04em}
+.num{font-weight:600;color:var(--sun);white-space:nowrap}
+.blank{display:inline-grid;place-items:center;min-width:1.6em;height:1.5em;border-radius:.5em;border:2px dashed var(--foam2);color:var(--foam2);padding:0 .2em;vertical-align:middle}
+.seq{display:inline-flex;flex-wrap:wrap;gap:.35em;vertical-align:middle}
+.seq b{display:inline-grid;place-items:center;min-width:2.2em;padding:.1em .4em;border-radius:.7em;background:rgba(255,255,255,.12);color:var(--foam)}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.15;margin:0 .2em;font-weight:600;color:var(--sun)}
+.fr i{font-style:normal;padding:0 .3em}
+.fr i:first-child{border-bottom:.09em solid currentColor}
+.bar{display:flex;gap:4px;margin-top:12px;max-width:420px}
+.bar i{flex:1;height:36px;border-radius:10px;background:rgba(255,255,255,.14);border:1px solid var(--line)}
+.bar i.on{background:linear-gradient(160deg,var(--sun),var(--orange));border-color:transparent}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.choice{min-height:78px;border-radius:26px;font-size:clamp(1.3rem,5vw,2rem);font-weight:500;padding:8px;animation:chPop .5s cubic-bezier(.2,1.5,.4,1) backwards;animation-delay:calc(var(--i)*70ms)}
+@keyframes chPop{from{opacity:0;transform:scale(.4)}}
+.choice .fr{color:var(--ink)}
+.choice.ok{--c:var(--mint)!important;animation:okPulse .6s}
+.choice.bad{--c:var(--coral)!important;animation:shake .45s}
+.choice.dim{opacity:.45}
+@keyframes okPulse{50%{transform:scale(1.12)}}
+@keyframes shake{20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+.entry{display:flex;justify-content:center;align-items:center;gap:14px}
+.ansbox{min-width:min(100%,280px);text-align:center;font-family:var(--f-display);font-size:clamp(1.8rem,7vw,2.6rem);padding:8px 18px;border-radius:24px;background:rgba(5,32,61,.6);border:2px solid var(--sky);min-height:68px;display:grid;place-items:center}
+.ansbox.ph{color:var(--foam2);font-size:1.1rem;font-family:var(--f-body)}
+.frentry{display:flex;flex-direction:column;align-items:center;gap:6px}
+.frentry .slot{min-width:110px;min-height:56px;border-radius:18px;border:2px solid var(--line);background:rgba(5,32,61,.6);font-family:var(--f-display);font-size:1.7rem;cursor:pointer;color:var(--foam)}
+.frentry .slot.act{border-color:var(--sun);box-shadow:0 0 0 4px rgba(255,210,63,.25)}
+.frentry hr{width:130px;border:0;border-top:4px solid var(--foam);margin:0}
+.frentry small{color:var(--foam2)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:340px;margin:4px auto 0;width:100%}
+.pad button{min-height:60px;border-radius:22px;font-size:1.6rem;font-weight:500}
+.pad .ok{--c:var(--mint)}
+.pad .del{--c:var(--orange)}
+.pad .n{--c:var(--sky)}
+.tools{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.tools .ghost{color:var(--foam)}
+.fb{border-radius:24px;padding:14px 18px;animation:fadeUp .4s both}
+.fb.good{background:rgba(52,227,176,.16);border:1px solid rgba(52,227,176,.5)}
+.fb.wrong{background:rgba(255,111,97,.16);border:1px solid rgba(255,111,97,.55)}
+.fb h3{font-size:1.3rem;margin-bottom:4px}
+.fb .next{margin-top:12px;display:flex;justify-content:center}
+.fb .next .bub{padding:12px 36px;border-radius:999px;font-size:1.2rem}
+.sol{margin-top:6px;font-size:1.05rem}
+.sol b{color:var(--sun)}
+.sol small{color:var(--foam2)}
+.hintbox{border-radius:22px;padding:12px 16px;background:rgba(255,210,63,.12);border:1px dashed var(--sun);animation:fadeUp .35s both}
+pre.vert{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.25rem;line-height:1.35;margin:6px 0;display:inline-block;padding:8px 14px;border-radius:14px;background:rgba(5,32,61,.6);color:var(--foam)}
+
+/* สรุปผล */
+.result{text-align:center}
+.result h2{font-size:clamp(1.8rem,6vw,2.6rem);color:var(--sun)}
+.stars{display:flex;justify-content:center;gap:10px;font-size:clamp(3rem,14vw,5rem);margin:10px 0;line-height:1}
+.stars span{color:rgba(255,255,255,.2);display:inline-block}
+.stars span.on{color:var(--sun);text-shadow:0 0 28px rgba(255,210,63,.7);animation:starIn .7s cubic-bezier(.2,1.8,.4,1) backwards;animation-delay:calc(var(--i)*320ms + 200ms)}
+@keyframes starIn{from{opacity:0;transform:scale(.1) rotate(-120deg)}}
+.result .btns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:16px}
+.result .btns .bub{padding:12px 28px;border-radius:999px;font-size:1.1rem}
+
+/* ===== เพิ่ม: แสง คลื่น ปลา ลูกเล่น ===== */
+#intro{position:relative}
+.rays{position:fixed;left:0;right:0;top:0;height:70vh;z-index:0;pointer-events:none;overflow:hidden;opacity:.55}
+.rays i{position:absolute;top:-12%;width:16vw;min-width:110px;height:125%;background:linear-gradient(180deg,rgba(185,223,242,.32),transparent 78%);transform-origin:50% 0;filter:blur(9px);transform:rotate(var(--a));animation:sway 10s ease-in-out infinite;will-change:transform}
+.rays i:nth-child(1){left:8%;--a:16deg}
+.rays i:nth-child(2){left:42%;--a:4deg;animation-delay:-3s}
+.rays i:nth-child(3){left:72%;--a:-12deg;animation-delay:-6s}
+@keyframes sway{0%,100%{transform:rotate(var(--a))}50%{transform:rotate(calc(var(--a) + 9deg))}}
+.waves{position:fixed;left:0;right:0;bottom:0;height:96px;z-index:0;pointer-events:none;overflow:hidden}
+.waves svg{position:absolute;left:0;bottom:0;width:200%;height:100%;fill:rgba(82,200,245,.16);animation:waveX 16s linear infinite;will-change:transform}
+.waves svg.w2{height:72%;fill:rgba(52,227,176,.13);animation-duration:23s;animation-direction:reverse}
+@keyframes waveX{to{transform:translateX(-50%)}}
+.layer{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.layer.front{z-index:55}
+.fish{position:absolute;left:0;top:0;will-change:transform}
+.fish.amb{opacity:.7}
+.fish .bob{position:relative;width:100%;height:100%;animation:fishBob 1.8s ease-in-out infinite}
+.fish .flip{width:100%;height:100%}
+.fish .flip svg{display:block;animation:wag .45s ease-in-out infinite alternate;transform-origin:30% 50%}
+@keyframes fishBob{0%,100%{transform:translateY(-7px) rotate(-3deg)}50%{transform:translateY(9px) rotate(3deg)}}
+@keyframes wag{to{transform:skewY(6deg) scaleX(.96)}}
+.fish.hint{pointer-events:auto;cursor:pointer;touch-action:manipulation;filter:drop-shadow(0 0 14px rgba(255,210,63,.9))}
+.fish.hint::before{content:"";position:absolute;inset:-26px}
+.fish .lab{position:absolute;left:50%;top:-34px;transform:translateX(-50%);white-space:nowrap;background:var(--sun);color:var(--ink);font-family:var(--f-display);font-size:.95rem;padding:2px 14px;border-radius:99px;animation:labPulse 1s ease-in-out infinite}
+@keyframes labPulse{50%{transform:translateX(-50%) scale(1.14)}}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:70;max-width:min(92vw,520px);padding:12px 22px;border-radius:24px;background:rgba(4,24,46,.94);border:2px solid var(--sun);color:var(--foam);font-weight:600;text-align:center;box-shadow:0 12px 34px rgba(0,0,0,.45);animation:toastIn .45s cubic-bezier(.2,1.5,.4,1) both}
+.toast.hide{animation:toastOut .3s ease forwards}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,40px) scale(.8)}}
+@keyframes toastOut{to{opacity:0;transform:translate(-50%,24px)}}
+.streak{color:var(--ink);background:linear-gradient(160deg,var(--sun),var(--orange));border:0}
+.streak.pulse{animation:pulse .5s cubic-bezier(.2,1.8,.4,1)}
+@keyframes pulse{from{transform:scale(.4)}}
+.fbtop{display:flex;align-items:center;gap:12px;margin-bottom:2px}
+.mascot{display:block;width:66px;height:39px;flex:none}
+.mascot svg{display:block}
+.mascot.cheer{animation:jump .75s cubic-bezier(.3,1.6,.5,1)}
+.mascot.oops{animation:wobble .7s ease}
+@keyframes jump{40%{transform:translateY(-24px) rotate(-12deg)}70%{transform:translateY(0) rotate(8deg)}}
+@keyframes wobble{20%{transform:rotate(-12deg)}40%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}}
+.conf{position:fixed;left:0;top:-24px;z-index:98;pointer-events:none;border-radius:2px;will-change:transform}
+.glints{position:absolute;inset:0;pointer-events:none}
+.glints span{position:absolute;color:var(--sun);opacity:0;animation:twinkle 2.8s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:.95;transform:scale(1) rotate(45deg)}}
+@keyframes chWave{50%{transform:translateY(-7px)}}
+@keyframes scrOut{to{opacity:0;transform:translateY(-12px) scale(.99)}}
+.screen.out{animation:scrOut .17s ease forwards;pointer-events:none}
+html{scroll-behavior:smooth}
+.bubbles i{will-change:transform}
+@media (max-width:480px){.pill{padding:4px 10px;font-size:.88rem}}
+/* ===== เพิ่ม: ฉลองได้ครบทุกข้อ ===== */
+.fwcv{position:fixed;left:0;top:0;width:100%;height:100%;z-index:97;pointer-events:none}
+.dance{position:fixed;left:0;right:0;bottom:0;height:10px;z-index:96;pointer-events:none}
+.dancer{position:absolute;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;place-items:center;will-change:transform}
+.dbody{width:100%;transform-origin:50% 60%;animation:dance var(--t,.7s) ease-in-out infinite;animation-delay:var(--d,0s);filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));will-change:transform}
+@keyframes dance{0%,100%{transform:translateY(0) rotate(-80deg)}25%{transform:translateY(-18px) rotate(-102deg)}50%{transform:translateY(0) rotate(-80deg)}75%{transform:translateY(-18px) rotate(-58deg)}}
+.note{position:absolute;top:-4px;left:50%;color:var(--sun);font-size:1.6rem;font-weight:700;opacity:0;animation:noteUp 1.7s ease-out infinite;animation-delay:var(--d,0s)}
+@keyframes noteUp{0%{opacity:0;transform:translate(-50%,0) scale(.5)}20%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--nx,0px)),-100px) scale(1.2) rotate(20deg)}}
+.banner{position:fixed;left:50%;top:40%;z-index:98;padding:10px 26px;border-radius:999px;background:rgba(4,24,46,.78);border:2px solid var(--sun);pointer-events:none;font-family:var(--f-display);font-size:clamp(1.7rem,7vw,3rem);color:var(--sun);text-shadow:0 4px 0 #b9741a,0 0 30px rgba(255,210,63,.8);text-align:center;white-space:nowrap;animation:bannerIn 4s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes bannerIn{0%{opacity:0;transform:translate(-50%,-40px) scale(.3)}12%{opacity:1;transform:translate(-50%,0) scale(1.15)}20%{transform:translate(-50%,0) scale(1)}85%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-30px) scale(.95)}}
+.sticker{display:flex;flex-direction:column;align-items:center;gap:2px;margin:8px 0}
+.semo{display:inline-block;font-size:3.6rem;line-height:1.15;animation:stk 1.2s cubic-bezier(.2,1.6,.4,1) .9s backwards}
+@keyframes stk{from{opacity:0;transform:scale(0) rotate(-200deg)}}
+.book{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:-4px auto 20px;max-width:340px}
+.book .bk{width:100%;text-align:center;color:var(--foam2);font-size:.95rem}
+.book span.s{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:1.5rem;background:var(--glass);border:1px solid var(--line)}
+.book span.s.on{background:rgba(255,210,63,.15);border-color:var(--sun);animation:bkpop .5s cubic-bezier(.2,1.8,.4,1) backwards;animation-delay:calc(var(--i)*40ms)}
+.book span.s:not(.on){opacity:.45;font-size:1.1rem;color:var(--foam2)}
+@keyframes bkpop{from{transform:scale(.3);opacity:0}}
+/* ===== เพิ่ม: กระเป๋า ตกปลา ร้านค้า ด่านบอส ===== */
+.pellet,.coin,.bait{display:inline-block;flex:none;vertical-align:middle}
+.pellet{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe1ad,#c47a3a)}
+.coin{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#e0a800);box-shadow:inset 0 0 0 2px #b9741a}
+.bait{width:15px;height:7px;border-radius:5px;background:linear-gradient(90deg,#ff8fc7,#ff6f61);transform:rotate(-22deg)}
+.wallet{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:-2px 0 12px}
+.wallet .pill{gap:6px}
+.pill.bump{animation:pulse .55s cubic-bezier(.2,1.8,.4,1)}
+.hub{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:0 0 18px}
+.hub .bub{padding:12px 30px;border-radius:999px;font-size:1.2rem}
+.stage.boss{grid-column:1/-1;flex-direction:row;justify-content:center;gap:18px;border:2px solid var(--sun);background:linear-gradient(120deg,rgba(255,210,63,.16),rgba(255,111,97,.14));box-shadow:0 0 30px rgba(255,210,63,.22);text-align:left}
+.stage.boss .orb{font-size:2.4rem;animation:bossGlow 2.2s ease-in-out infinite}
+@keyframes bossGlow{50%{transform:translateY(-6px) scale(1.06)}}
+.stage.locked{opacity:.65}
+.stage.locked .orb{filter:grayscale(1) brightness(.8)}
+.rewards{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.hintbox+.hintbox{margin-top:8px}
+.floatplus{position:fixed;z-index:99;pointer-events:none;font-family:var(--f-display);font-size:1.3rem;text-shadow:0 2px 0 rgba(0,0,0,.45);white-space:nowrap}
+.pellet.fall{position:fixed;left:0;top:0;z-index:90;pointer-events:none;width:11px;height:11px}
+/* ตกปลา */
+.pond{position:relative;width:100%;max-width:640px;aspect-ratio:16/9;margin:0 auto 14px;border-radius:30px;overflow:hidden;border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.pond svg{display:block;width:100%;height:100%}
+.pond .cloud{animation:cloudMove 26s linear infinite}
+@keyframes cloudMove{from{transform:translateX(-80px)}to{transform:translateX(560px)}}
+.pond.wait #bobInner{animation:bobIdle 1.8s ease-in-out infinite}
+@keyframes bobIdle{50%{transform:translateY(3px)}}
+#bang{transform-box:fill-box;transform-origin:center}
+.catchpop{position:absolute;left:50%;top:58%;font-size:4rem;line-height:1;z-index:3;pointer-events:none}
+.catchbar{position:relative;max-width:640px;height:44px;margin:0 auto 12px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid var(--line);overflow:hidden}
+.catchbar .zone{position:absolute;top:0;bottom:0;border-radius:99px;background:linear-gradient(180deg,#34e3b0,#1fa57d)}
+.catchbar .ind{position:absolute;top:2px;bottom:2px;width:10px;margin-left:-5px;border-radius:6px;background:#fff;box-shadow:0 0 14px #fff;left:0}
+.fishctl{display:flex;justify-content:center;margin-bottom:10px}
+.fishmsg{min-height:64px;text-align:center;margin-bottom:12px}
+.catchcard{display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;padding:10px 20px;border-radius:24px;background:rgba(255,210,63,.14);border:1px solid var(--sun);animation:fadeUp .4s both}
+.cemo{font-size:2.2rem;line-height:1}
+.ftable{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:26px;background:var(--glass);border:1px solid var(--line)}
+.ftable .fth{text-align:center;font-family:var(--f-display);color:var(--sun);margin-bottom:4px}
+.frow{display:grid;grid-template-columns:36px 1fr auto auto;gap:10px;align-items:center}
+.frow .fe{font-size:1.5rem;text-align:center}
+.frow .fc{color:var(--foam2);font-size:.9rem;white-space:nowrap}
+/* ร้านค้า */
+.shoplist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;max-width:840px;margin:0 auto}
+.item{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:26px;background:var(--glass);border:1px solid var(--line);min-width:0}
+.item .ic{font-size:2.2rem;line-height:1}
+.item h3{font-size:1.1rem}
+.item p{margin:0;color:var(--foam2);font-size:.95rem;flex:1}
+.item .own{font-size:.9rem;color:var(--mint);font-weight:700}
+.item .buyrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+.item .price{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--sun)}
+.item .bub{padding:8px 22px;border-radius:999px;font-size:1rem}
+/* ===== เพิ่ม: ตกปลากดรัวๆ + สมุดสติกเกอร์แบบแตะดู ===== */
+.fishctl{flex-direction:column;align-items:center;gap:10px}
+.catchbar .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:linear-gradient(90deg,#34e3b0,#ffd23f)}
+.catchbar.surge .fill{background:linear-gradient(90deg,#ff6f61,#ff9f43)}
+.catchbar .ctext{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-display);color:#fff;font-size:1rem;text-shadow:0 1px 3px rgba(0,0,0,.75)}
+.ring{transform-box:fill-box;transform-origin:center}
+.pond{touch-action:manipulation}
+.frow small{display:block;color:var(--foam2);font-size:.8rem;line-height:1.2}
+.book button.s{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:1.5rem;background:var(--glass);border:1px solid var(--line);cursor:pointer;padding:0;transition:transform .15s}
+.book button.s:hover{transform:scale(1.12)}
+.book button.s:active{transform:scale(.9)}
+.book button.s .se{filter:brightness(0) invert(1);opacity:.22}
+.book button.s.on{background:rgba(255,210,63,.15);border-color:var(--sun);animation:bkpop .5s cubic-bezier(.2,1.8,.4,1) backwards;animation-delay:calc(var(--i)*40ms)}
+.book button.s.on .se{filter:none;opacity:1}
+.book button.s.fishy{box-shadow:0 0 0 2px rgba(82,200,245,.45)}
+.stkinfo{width:100%;min-height:62px;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:20px;background:var(--glass);border:1px dashed var(--line);font-size:.95rem;color:var(--foam2);text-align:left}
+.stkinfo.pop{animation:fadeUp .35s both}
+.stkinfo .se2{font-size:2.2rem;line-height:1;flex:none}
+.tag2{background:var(--sky);color:var(--ink);border-radius:99px;padding:0 8px;font-size:.8rem;font-weight:700}
+.got{color:var(--mint);font-weight:700}
+/* ===== Liquid glass: เลนส์กระจก + แผ่นกระจกตอนแตะ ===== */
+body{-webkit-touch-callout:none;touch-action:manipulation}
+.app{transition:transform .55s cubic-bezier(.2,.9,.25,1)}
+.lens{position:fixed;left:0;top:0;z-index:120;pointer-events:none;width:54px;height:54px;border-radius:50%;opacity:0;
+  background:linear-gradient(145deg,rgba(255,255,255,.24),rgba(255,255,255,.05) 55%,rgba(150,215,255,.16));
+  -webkit-backdrop-filter:blur(1px) saturate(1.7) brightness(1.12);
+  backdrop-filter:blur(1px) saturate(1.7) brightness(1.12);
+  border:1.5px solid rgba(255,255,255,.6);
+  box-shadow:inset 0 8px 14px rgba(255,255,255,.4),inset 0 -10px 16px rgba(120,205,255,.3),inset 0 0 0 1px rgba(255,255,255,.12),0 12px 28px rgba(0,0,0,.28);
+  transition:opacity .25s ease;will-change:transform,width,height}
+.lens.on{opacity:1}
+.lens::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(ellipse at 30% 16%,rgba(255,255,255,.85),transparent 40%);mix-blend-mode:screen;opacity:.8}
+.lens::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(ellipse at 72% 94%,rgba(140,215,255,.65),transparent 38%);mix-blend-mode:screen;opacity:.7}
+.lens.zoom{box-shadow:inset 0 10px 18px rgba(255,255,255,.5),inset 0 -12px 20px rgba(120,205,255,.4),0 16px 40px rgba(0,0,0,.35)}
+.gdisc{position:fixed;z-index:99;pointer-events:none;border-radius:50%;--tint:rgba(255,255,255,.16);will-change:transform,opacity;
+  background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.02) 55%,var(--tint) 100%),radial-gradient(ellipse at 28% 18%,rgba(255,255,255,.55),transparent 42%);
+  border:1.5px solid rgba(255,255,255,.55);
+  box-shadow:inset 0 6px 12px rgba(255,255,255,.35),inset 0 -8px 14px rgba(110,200,255,.28),0 8px 22px rgba(0,0,0,.18)}
+@media (max-width:480px){
+  body{font-size:17px}
+  .stage.boss{flex-direction:column;text-align:center;gap:8px}
+  .lv{flex-wrap:wrap}
+  .lv .acts{width:100%;justify-content:stretch}
+  .lv .acts .bub{flex:1}
+  .grid{grid-template-columns:1fr 1fr;gap:12px}
+  .stage{padding:16px 8px 14px;border-radius:26px}
+  .orb{width:78px;height:78px;font-size:1.3rem}
+}
+@media (prefers-reduced-motion:reduce){
+  .bubbles{display:none}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+/* ===== liquid glass (iOS) สำหรับกล่องข้อความ การ์ด และแผ่นต่างๆ ===== */
+:root{--lg-bg:linear-gradient(145deg,rgba(255,255,255,.26) 0%,rgba(255,255,255,.08) 45%,rgba(255,255,255,.14) 100%);
+--lg-edge:inset 0 1.5px 1px rgba(255,255,255,.6),inset 0 -1.5px 1px rgba(255,255,255,.14),inset 1px 0 1px rgba(255,255,255,.22),inset -1px 0 1px rgba(255,255,255,.1);
+--lg-drop:0 10px 28px rgba(0,18,46,.32)}
+.card,.stage,.item,.pill,.stkinfo,.ghost,.hintbox,.lesson .ex,.toast,.banner{
+  background-image:var(--lg-bg);border:1px solid rgba(255,255,255,.34);
+  box-shadow:var(--lg-edge),var(--lg-drop);
+  -webkit-backdrop-filter:blur(14px) saturate(1.8) brightness(1.08);backdrop-filter:blur(14px) saturate(1.8) brightness(1.08)}
+.card,.stage,.item,.stkinfo,.ghost,.pill{background-color:rgba(190,225,255,.08)}
+.pill,.ghost{box-shadow:var(--lg-edge),0 4px 14px rgba(0,18,46,.25)}
+.stkinfo{border-style:solid}
+.hintbox{background-color:rgba(255,210,63,.16);border:1px solid rgba(255,226,140,.6)}
+.lesson .ex{background-color:rgba(5,32,61,.35);border:1px solid rgba(255,255,255,.3)}
+.toast{background-color:rgba(6,30,58,.55);border:1px solid rgba(255,226,140,.65);box-shadow:var(--lg-edge),0 12px 30px rgba(0,10,30,.4)}
+.banner{background-color:rgba(6,30,58,.45);border:1px solid rgba(255,226,140,.7)}
+.stage.boss{background-image:linear-gradient(120deg,rgba(255,210,63,.3),rgba(255,111,97,.18)),var(--lg-bg);border:1px solid rgba(255,226,140,.75);box-shadow:var(--lg-edge),0 0 30px rgba(255,210,63,.25),var(--lg-drop)}
+.stage:hover{background-color:rgba(210,235,255,.16)}
+.ghost:hover{background-color:rgba(210,235,255,.18)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .card,.stage,.item,.pill,.stkinfo,.ghost,.toast,.banner{background-color:rgba(20,60,100,.78)}}
+@media (max-width:480px){.card,.stage,.item,.pill,.stkinfo,.ghost,.hintbox,.lesson .ex,.toast,.banner{-webkit-backdrop-filter:blur(10px) saturate(1.7);backdrop-filter:blur(10px) saturate(1.7)}}
+@media (prefers-reduced-transparency:reduce){.card,.stage,.item,.pill,.stkinfo,.ghost,.toast,.banner{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:rgba(20,60,100,.85)}}
+
+.indbox{max-width:680px;margin:0 auto 14px;padding:12px 16px;border-radius:22px;font-size:.95rem;text-align:left}
+.indbox summary{cursor:pointer;font-weight:700;color:var(--sun);font-family:var(--f-display);font-size:1.05rem}
+.indbox ul{margin:8px 0 6px;padding-left:20px}.indbox li{margin:4px 0}
+.indbox li b{color:var(--mint);white-space:nowrap}
+.indbox small{display:block;color:var(--foam2);opacity:.85}
+.indbox{background-image:var(--lg-bg);border:1px solid rgba(255,255,255,.34);box-shadow:var(--lg-edge),var(--lg-drop);-webkit-backdrop-filter:blur(14px) saturate(1.8);backdrop-filter:blur(14px) saturate(1.8)}
+
+/* ===== ฉากใต้ทะเล / ตกปลา / สอนเล่น / ประหยัดเครื่อง ===== */
+.caustics{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;opacity:.5}
+.caustics::before{content:"";position:absolute;inset:-25%;background:repeating-radial-gradient(circle at 30% 30%,rgba(170,235,255,.11) 0 2px,transparent 3px 44px),repeating-radial-gradient(circle at 72% 62%,rgba(170,235,255,.09) 0 2px,transparent 3px 58px);animation:caus 18s ease-in-out infinite alternate;will-change:transform}
+@keyframes caus{from{transform:translate3d(-3%,-2%,0) scale(1)}to{transform:translate3d(4%,3%,0) scale(1.08)}}
+.seabed{position:fixed;left:0;right:0;bottom:0;height:min(26vh,230px);min-height:120px;z-index:0;pointer-events:none;overflow:hidden}
+.seabed svg{position:absolute;inset:0;width:100%;height:100%}
+.seabed .sw,.pond .sw{transform-box:fill-box;transform-origin:50% 100%;animation:swayW 4.6s ease-in-out infinite alternate;animation-delay:var(--d,0s)}
+@keyframes swayW{from{transform:rotate(-5deg) skewX(-2deg)}to{transform:rotate(6deg) skewX(3deg)}}
+.seabed .sb{position:absolute;bottom:6%;width:var(--s);height:var(--s);border-radius:50%;border:1.5px solid rgba(220,245,255,.65);background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.55),rgba(255,255,255,.04));opacity:0;animation:sbUp var(--t) ease-in infinite;animation-delay:var(--d);will-change:transform}
+@keyframes sbUp{0%{transform:translate3d(0,0,0);opacity:0}10%{opacity:.9}50%{transform:translate3d(9px,-30vh,0)}100%{transform:translate3d(-7px,-62vh,0);opacity:0}}
+.pond .wv{animation:wvx 3.2s linear infinite}.pond .wv2{animation:wvx 4.6s linear infinite reverse}
+@keyframes wvx{to{transform:translateX(-160px)}}
+.pond .wv2{transform-origin:0 0}
+.pond .sunglow{animation:sunP 3.2s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes sunP{from{opacity:.15;transform:scale(.9)}to{opacity:.38;transform:scale(1.12)}}
+.pond .bgfish.a{animation:bgA 22s linear infinite}.pond .bgfish.b{animation:bgB 30s linear infinite}
+@keyframes bgA{from{transform:translate(-40px,250px)}to{transform:translate(690px,235px)}}
+@keyframes bgB{from{transform:translate(690px,300px) scaleX(-1)}to{transform:translate(-40px,320px) scaleX(-1)}}
+.fcoin{position:fixed;left:0;top:0;width:22px;height:22px;border-radius:50%;z-index:95;pointer-events:none;will-change:transform;background:radial-gradient(circle at 35% 30%,#fff3b0,#e0a800);box-shadow:inset 0 0 0 2px #b9741a,0 0 10px rgba(255,210,63,.8)}
+html.paused *{animation-play-state:paused!important}
+html.lite .caustics,html.lite .rays{display:none}
+html.lite .bubbles i:nth-child(2n){display:none}
+html.lite .pill,html.lite .ghost,html.lite .toast,html.lite .banner,html.lite .indbox,html.lite .hintbox,html.lite .lesson .ex,html.lite .stkinfo{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:rgba(20,60,100,.72)}
+html.lite2 .card,html.lite2 .stage,html.lite2 .item{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:rgba(20,60,100,.8)}
+html.lite2 .seabed .sw,html.lite2 .seabed .sb{animation:none}
+html.lite2 .seabed .sb{display:none}
+.layer{contain:layout paint}
+.ftable{content-visibility:auto;contain-intrinsic-size:auto 520px}
+/* สอนเล่นแบบนำพา */
+#tutSpot{position:fixed;z-index:90;pointer-events:none;border-radius:24px;box-shadow:0 0 0 100vmax rgba(2,12,30,.74);transition:left .35s cubic-bezier(.2,.9,.3,1),top .35s cubic-bezier(.2,.9,.3,1),width .35s cubic-bezier(.2,.9,.3,1),height .35s cubic-bezier(.2,.9,.3,1),opacity .25s}
+#tutSpot::after{content:"";position:absolute;inset:-4px;border-radius:inherit;border:3px solid var(--sun);animation:tutPulse 1.4s ease-out infinite}
+@keyframes tutPulse{from{transform:scale(1);opacity:1}to{transform:scale(1.12);opacity:0}}
+#tutHand{position:fixed;z-index:92;pointer-events:none;font-size:2.6rem;line-height:1;margin:-10px 0 0 -20px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5));animation:tutTap 1s ease-in-out infinite;transition:left .35s,top .35s}
+@keyframes tutTap{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-12px) scale(.92)}}
+#tutBub{position:fixed;z-index:93;left:50%;width:min(92vw,440px);padding:14px 18px;border-radius:26px;text-align:center;color:var(--foam);background:rgba(6,30,58,.62);background-image:var(--lg-bg);border:1px solid rgba(255,255,255,.4);box-shadow:var(--lg-edge),0 12px 34px rgba(0,10,30,.5);-webkit-backdrop-filter:blur(14px) saturate(1.7);backdrop-filter:blur(14px) saturate(1.7);transform:translateX(-50%);transition:top .35s cubic-bezier(.2,.9,.3,1)}
+#tutBub .tt{font-size:1.08rem;margin:0 0 10px;line-height:1.5}
+#tutBub .tn{font-size:.82rem;color:var(--foam2);margin-bottom:4px;font-weight:700}
+#tutBub .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#tutBub .ghost{padding:6px 14px;font-size:.95rem}
+@media (prefers-reduced-motion:reduce){#tutHand,#tutSpot::after,.caustics::before,.seabed .sw,.seabed .sb{animation:none}}
+
+/* ===== อัปเกรดเบ็ด/สาย + ความลึก ===== */
+.pond{transition:none}
+.depthhud{position:absolute;left:10px;top:10px;z-index:4;padding:5px 12px;border-radius:99px;font-size:.88rem;color:#fff;pointer-events:none;background:rgba(6,30,58,.45);border:1px solid rgba(255,255,255,.35);box-shadow:inset 0 1px 1px rgba(255,255,255,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.depthhud b{color:var(--sun)}
+.power{position:relative;max-width:640px;height:38px;margin:0 auto 12px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid var(--line);overflow:hidden}
+.power .pfill{position:absolute;inset:0;transform-origin:left center;transform:scaleX(0);background:linear-gradient(90deg,#52c8f5,#34e3b0 55%,#ffd23f 85%,#ff6f61);border-radius:99px}
+.power .ptick{position:absolute;inset:0;pointer-events:none}
+.power .ptick i{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.55)}
+.power .ptick i::after{content:attr(data-l);position:absolute;top:1px;left:4px;font-size:.62rem;font-style:normal;color:#fff;opacity:.85}
+.power .ptxt{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-display);color:#fff;font-size:.95rem;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.pond.bitepulse{animation:bitePulse .6s ease-out}
+@keyframes bitePulse{0%{box-shadow:0 0 0 0 rgba(255,210,63,.9),0 14px 34px rgba(0,0,0,.35)}100%{box-shadow:0 0 0 22px rgba(255,210,63,0),0 14px 34px rgba(0,0,0,.35)}}
+.pond .snow{animation:snowD var(--t) linear infinite;animation-delay:var(--d)}
+@keyframes snowD{from{transform:translateY(-16px)}to{transform:translateY(34px)}}
+.pond .orb{animation:orbP 2.6s ease-in-out infinite alternate;animation-delay:var(--d);transform-box:fill-box;transform-origin:center}
+@keyframes orbP{from{opacity:.2;transform:scale(.7)}to{opacity:.9;transform:scale(1.5)}}
+html.lite .pond .snow,html.lite .pond .orb{animation:none}
+.item.maxed{opacity:.8}
+
+.dance.cheer{z-index:97}
+.cheerbub{position:absolute;bottom:92%;left:50%;transform:translateX(-50%);white-space:nowrap;padding:4px 14px;border-radius:99px;font-family:var(--f-display);font-size:1rem;color:#fff;background:rgba(6,30,58,.5);background-image:var(--lg-bg);border:1px solid rgba(255,255,255,.45);box-shadow:var(--lg-edge);animation:cbPop .45s cubic-bezier(.2,1.6,.4,1) both .25s}
+@keyframes cbPop{from{transform:translateX(-50%) scale(.3);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+
+/* ===== ตู้กาชา ===== */
+.gmach{max-width:520px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px;border-radius:30px;background-image:var(--lg-bg);background-color:rgba(190,225,255,.08);border:1px solid rgba(255,255,255,.34);box-shadow:var(--lg-edge),var(--lg-drop);-webkit-backdrop-filter:blur(14px) saturate(1.8);backdrop-filter:blur(14px) saturate(1.8)}
+.gwheelwrap{width:min(84vw,360px);aspect-ratio:1;filter:drop-shadow(0 12px 20px rgba(0,0,0,.4))}
+#gsvg{width:100%;height:100%;overflow:visible}
+#gsvg .bulb{fill:#fff6c4;animation:bulbB 1s steps(2) infinite}#gsvg .b1{animation-delay:.5s}
+@keyframes bulbB{0%{fill:#fff6c4;opacity:1}50%{fill:#ff9f43;opacity:.55}}
+#gsvg text.gl{font-size:24px;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+.gctl{width:100%;text-align:center}
+.gcoin{display:inline-flex;align-items:center;gap:8px;padding:6px 18px;border-radius:99px;font-family:var(--f-display);font-size:1.5rem;background:rgba(255,210,63,.18);border:1px solid rgba(255,226,140,.6)}
+.gcoin b{color:var(--sun);min-width:2.2ch;display:inline-block}
+.gctl input[type=range]{width:100%;margin:14px 0 6px;accent-color:#ffd23f;height:34px}
+.gsum{font-size:.95rem;color:var(--foam2)}.gsum b{color:var(--mint)}
+.gres{min-height:84px;width:100%;text-align:center}
+.gres .gp{display:inline-flex;flex-direction:column;align-items:center;gap:4px;animation:gPop .7s cubic-bezier(.2,1.6,.4,1) both}
+.gres .gp .e{font-size:3.4rem;line-height:1}
+.gres .gp b{font-family:var(--f-display);font-size:1.25rem}
+@keyframes gPop{from{transform:scale(.2) rotate(-14deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+.glegend{width:100%;display:grid;gap:6px}
+.glegend .gr{display:grid;grid-template-columns:2rem 1fr auto;gap:8px;align-items:center;padding:6px 10px;border-radius:14px;background:rgba(255,255,255,.07);font-size:.92rem}
+.glegend .gr .sw{width:100%;height:7px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;grid-column:2;grid-row:2}
+.glegend .gr .sw i{display:block;height:100%;border-radius:9px;transition:width .3s}
+.glegend .gr .n{grid-column:2}.glegend .gr .em{grid-row:1/3;font-size:1.5rem}.glegend .gr .pc{grid-row:1/3;font-family:var(--f-display);color:var(--sun)}
+html.lite #gsvg .bulb{animation:none}
+</style>
+
+<div class="sea"></div>
+<div class="caustics" aria-hidden="true"></div>
+<div class="bubbles" id="bubbles" aria-hidden="true"></div>
+<div class="rays" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="layer" id="fishBack" aria-hidden="true"></div>
+<div class="waves" aria-hidden="true"><svg viewBox="0 0 2400 120" preserveAspectRatio="none"><path d="M0 60 Q150 18 300 60 T600 60 T900 60 T1200 60 T1500 60 T1800 60 T2100 60 T2400 60 V120 H0Z"/></svg><svg class="w2" viewBox="0 0 2400 120" preserveAspectRatio="none"><path d="M0 60 Q150 18 300 60 T600 60 T900 60 T1200 60 T1500 60 T1800 60 T2100 60 T2400 60 V120 H0Z"/></svg></div>
+<div class="seabed" aria-hidden="true"><svg viewBox="0 0 1200 220" preserveAspectRatio="xMidYMax slice"><ellipse cx="90" cy="222" rx="70" ry="26" fill="#0b2a4a"/><ellipse cx="700" cy="226" rx="110" ry="30" fill="#0a2644"/><ellipse cx="1020" cy="224" rx="80" ry="24" fill="#0b2a4a"/><rect y="204" width="1200" height="20" fill="#0c2c4c" opacity=".7"/><path class="sw" style="--d:-0.2s" d="M10 220 Q-11 170 2 119 Q-10 170 15 220Z" fill="#34e3b0" opacity=".78"/><path class="sw" style="--d:-3.6s" d="M58 220 Q46 156 53 92 Q53 156 67 220Z" fill="#1fae8a" opacity=".78"/><path class="sw" style="--d:-2.3s" d="M81 220 Q61 184 73 149 Q63 184 87 220Z" fill="#1fae8a" opacity=".78"/><path class="sw" style="--d:-3.8s" d="M120 220 Q135 163 126 106 Q144 163 126 220Z" fill="#1fae8a" opacity=".78"/><path class="sw" style="--d:-0.2s" d="M162 220 Q151 153 158 86 Q154 153 167 220Z" fill="#34e3b0" opacity=".78"/><path class="sw" style="--d:-0.6s" d="M185 220 Q169 154 179 89 Q174 154 193 220Z" fill="#178a74" opacity=".78"/><path class="sw" style="--d:-1.7s" d="M224 220 Q236 182 229 145 Q243 182 229 220Z" fill="#2bc79a" opacity=".78"/><path class="sw" style="--d:-3.2s" d="M264 220 Q284 150 272 79 Q297 150 273 220Z" fill="#1fae8a" opacity=".78"/><path class="sw" style="--d:-3.8s" d="M288 220 Q306 154 295 88 Q318 154 296 220Z" fill="#2bc79a" opacity=".78"/><path class="sw" style="--d:-0.9s" d="M327 220 Q331 163 329 106 Q341 163 336 220Z" fill="#34e3b0" opacity=".78"/><path class="sw" style="--d:-3.0s" d="M360 220 Q340 171 352 122 Q342 171 366 220Z" fill="#2bc79a" opacity=".78"/><path class="sw" style="--d:-1.9s" d="M400 220 Q393 171 397 122 Q400 171 408 220Z" fill="#178a74" opacity=".78"/><path class="sw" style="--d:-3.5s" d="M441 220 Q464 186 450 151 Q475 186 447 220Z" fill="#34e3b0" opacity=".78"/><path class="sw" style="--d:-0.3s" d="M473 220 Q490 180 480 141 Q498 180 478 220Z" fill="#34e3b0" opacity=".78"/><path class="sw" style="--d:-1.7s" d="M497 220 Q516 154 505 89 Q527 154 504 220Z" fill="#178a74" opacity=".78"/><path class="sw" style="--d:-2.0s" d="M530 220 Q510 152 522 84 Q511 152 535 220Z" fill="#34e3b0" opacity=".78"/><path class="sw" style="--d:-1.2s" d="M560 220 Q581 160 568 100 Q590 160 565 220Z" fill="#1fae8a" opacity=".78"/><path class="sw" style="--d:-1.4s" d="M604 220 Q624 170 612 121 Q635 170 611 220Z" fill="#34e3b0" opacity=".78"/><path class="sw" style="--d:-2.6s" d="M638 220 Q623 148 632 75 Q627 148 645 220Z" fill="#34e3b0" opacity=".78"/><path class="sw" style="--d:-2.0s" d="M679 220 Q662 183 672 146 Q666 183 686 220Z" fill="#2bc79a" opacity=".78"/><path class="sw" style="--d:-2.4s" d="M724 220 Q709 174 718 129 Q711 174 729 220Z" fill="#34e3b0" opacity=".78"/><path class="sw" style="--d:-1.8s" d="M760 220 Q770 164 764 109 Q780 164 768 220Z" fill="#2bc79a" opacity=".78"/><path class="sw" style="--d:-2.3s" d="M790 220 Q779 145 786 70 Q785 145 798 220Z" fill="#178a74" opacity=".78"/><path class="sw" style="--d:-3.3s" d="M816 220 Q791 185 806 150 Q792 185 822 220Z" fill="#2bc79a" opacity=".78"/><path class="sw" style="--d:-3.3s" d="M853 220 Q837 152 847 85 Q839 152 858 220Z" fill="#178a74" opacity=".78"/><path class="sw" style="--d:-2.5s" d="M888 220 Q907 156 896 92 Q917 156 894 220Z" fill="#178a74" opacity=".78"/><path class="sw" style="--d:-1.4s" d="M926 220 Q950 150 936 81 Q963 150 934 220Z" fill="#1fae8a" opacity=".78"/><path class="sw" style="--d:-2.4s" d="M969 220 Q950 154 961 89 Q954 154 977 220Z" fill="#34e3b0" opacity=".78"/><path class="sw" style="--d:-2.4s" d="M1006 220 Q994 150 1001 79 Q997 150 1011 220Z" fill="#2bc79a" opacity=".78"/><path class="sw" style="--d:-3.6s" d="M1042 220 Q1017 180 1032 140 Q1017 180 1047 220Z" fill="#1fae8a" opacity=".78"/><path class="sw" style="--d:-1.9s" d="M1082 220 Q1058 180 1072 141 Q1062 180 1091 220Z" fill="#178a74" opacity=".78"/><path class="sw" style="--d:-1.5s" d="M1106 220 Q1103 177 1105 134 Q1109 177 1113 220Z" fill="#2bc79a" opacity=".78"/><path class="sw" style="--d:-2.1s" d="M1147 220 Q1151 167 1149 114 Q1160 167 1155 220Z" fill="#1fae8a" opacity=".78"/><path class="sw" style="--d:-2.8s" d="M1184 220 Q1206 160 1193 99 Q1215 160 1189 220Z" fill="#2bc79a" opacity=".78"/><g class="sw" style="--d:-2s"><path d="M210 220 V170 M210 190 L192 160 M210 180 L230 150 M192 160 V145 M230 150 V132" stroke="#ff8fc7" stroke-width="7" stroke-linecap="round" fill="none" opacity=".85"/><circle cx="192" cy="143" r="6" fill="#ff8fc7"/><circle cx="230" cy="130" r="6" fill="#ff8fc7"/><circle cx="210" cy="168" r="6" fill="#ff8fc7"/></g><g class="sw" style="--d:-2s"><path d="M560 220 V170 M560 190 L542 160 M560 180 L580 150 M542 160 V145 M580 150 V132" stroke="#ff9f43" stroke-width="7" stroke-linecap="round" fill="none" opacity=".85"/><circle cx="542" cy="143" r="6" fill="#ff9f43"/><circle cx="580" cy="130" r="6" fill="#ff9f43"/><circle cx="560" cy="168" r="6" fill="#ff9f43"/></g><g class="sw" style="--d:-2s"><path d="M930 220 V170 M930 190 L912 160 M930 180 L950 150 M912 160 V145 M950 150 V132" stroke="#a98bff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".85"/><circle cx="912" cy="143" r="6" fill="#a98bff"/><circle cx="950" cy="130" r="6" fill="#a98bff"/><circle cx="930" cy="168" r="6" fill="#a98bff"/></g><g class="sw" style="--d:-2s"><path d="M1080 220 V170 M1080 190 L1062 160 M1080 180 L1100 150 M1062 160 V145 M1100 150 V132" stroke="#ff6f61" stroke-width="7" stroke-linecap="round" fill="none" opacity=".85"/><circle cx="1062" cy="143" r="6" fill="#ff6f61"/><circle cx="1100" cy="130" r="6" fill="#ff6f61"/><circle cx="1080" cy="168" r="6" fill="#ff6f61"/></g></svg><i class="sb" style="left:8%;--d:0s;--t:7s;--s:8px"></i><i class="sb" style="left:8%;--d:-3.5s;--t:9s;--s:6px"></i><i class="sb" style="left:31%;--d:-1s;--t:8s;--s:7px"></i><i class="sb" style="left:52%;--d:-5s;--t:10s;--s:9px"></i><i class="sb" style="left:52%;--d:-2s;--t:7s;--s:6px"></i><i class="sb" style="left:77%;--d:-4s;--t:9s;--s:8px"></i><i class="sb" style="left:91%;--d:-1.5s;--t:8s;--s:7px"></i></div>
+<main class="app">
+  <header class="top" id="top" hidden>
+    <button class="ghost" id="backBtn" aria-label="ย้อนกลับ">&#8592; กลับ</button>
+    <div class="brand">คณิตเหมือนเล่นเกม</div>
+    <button class="ghost" id="soundBtn" aria-label="เปิดหรือปิดเสียง">เสียง: เปิด</button>
+  </header>
+  <div class="wallet" id="wallet" hidden></div>
+
+  <section id="intro" class="screen intro">
+    <h1 class="title" id="title" aria-label="คณิตเหมือนเล่นเกม"></h1>
+    <p class="tag">เก่งเลขได้ทุกวัน สำหรับนักเรียนชั้น ป.3</p>
+    <button class="bub big pop" id="startBtn" style="--c:var(--sun)">เริ่มเล่น</button>
+    <p class="hintline">เลื่อนเมาส์ หมุนล้อ หรือปัดหน้าจอ เพื่อเข้าไปเลือกด่าน</p>
+  </section>
+
+  <section id="stages" class="screen" hidden>
+    <div class="head"><h2>เลือกด่านที่อยากเล่น</h2><p>แตะฟองสบู่เพื่อเข้าด่าน</p></div>
+    <div class="book" id="stickerBook"></div>
+    <div class="hub"><button class="bub" style="--c:var(--sky)" data-act="gofish">ตกปลา</button><button class="bub" style="--c:var(--sun)" data-act="goshop">ร้านค้า</button><button class="bub" style="--c:var(--pink,#ff8fc7)" data-act="gogacha">ตู้กาชา</button><button class="ghost" data-act="tut">สอนเล่น</button><button class="ghost" id="musicBtn" data-act="music">เพลง: เปิด</button></div>
+    <div class="grid" id="stageGrid"></div>
+  </section>
+
+  <section id="levels" class="screen" hidden>
+    <div class="head"><h2 id="lvTitle"></h2><p id="lvSub"></p></div>
+    <div class="lvlist" id="lvList"></div>
+  </section>
+
+  <section id="lesson" class="screen" hidden>
+    <div class="card lesson" id="lessonCard"></div>
+  </section>
+
+  <section id="play" class="screen" hidden>
+    <div class="phead"><span class="pill" id="qno"></span><div class="prog"><b id="progBar"></b></div><span class="pill streak" id="streakP" hidden></span><span class="pill" id="scoreP"></span></div>
+    <div class="q" id="qArea"></div>
+  </section>
+
+  <section id="result" class="screen" hidden>
+    <div class="card result" id="resultCard"></div>
+  </section>
+  <section id="fishing" class="screen" hidden>
+    <div class="head"><h2>ตกปลา</h2><p id="fishSub"></p></div>
+    <div class="pond" id="pond">
+      <svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <defs>
+          <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fdcff"/><stop offset="1" stop-color="#d8f4ff"/></linearGradient>
+          <linearGradient id="gWater" gradientUnits="userSpaceOnUse" x1="0" y1="100" x2="0" y2="1300"><stop offset="0" stop-color="#2a97dd"/><stop offset=".11" stop-color="#0a3d70"/><stop offset=".22" stop-color="#05203d"/><stop offset=".5" stop-color="#030f22"/><stop offset="1" stop-color="#010612"/></linearGradient>
+        </defs>
+        <rect width="640" height="100" fill="url(#gSky)"/>
+        <circle class="sunglow" cx="570" cy="42" r="44" fill="#fff2b0" opacity=".25"/><circle cx="570" cy="42" r="26" fill="#ffe27a"/>
+        <g class="cloud"><ellipse cx="160" cy="34" rx="40" ry="12" fill="#fff" opacity=".85"/><ellipse cx="188" cy="27" rx="26" ry="11" fill="#fff" opacity=".85"/></g>
+        <rect y="100" width="640" height="1200" fill="url(#gWater)"/><line x1="0" x2="640" y1="175.0" y2="175.0" stroke="#fff" stroke-opacity=".13" stroke-dasharray="6 9"/><text x="10" y="170.0" fill="#fff" fill-opacity=".55" font-size="12">10 ม.</text><text x="630" y="170.0" text-anchor="end" fill="#fff" fill-opacity=".4" font-size="12">เขตน้ำตื้น</text><line x1="0" x2="640" y1="242.5" y2="242.5" stroke="#fff" stroke-opacity=".13" stroke-dasharray="6 9"/><text x="10" y="237.5" fill="#fff" fill-opacity=".55" font-size="12">25 ม.</text><text x="630" y="237.5" text-anchor="end" fill="#fff" fill-opacity=".4" font-size="12">เขตน้ำกลาง</text><line x1="0" x2="640" y1="355.0" y2="355.0" stroke="#fff" stroke-opacity=".13" stroke-dasharray="6 9"/><text x="10" y="350.0" fill="#fff" fill-opacity=".55" font-size="12">50 ม.</text><text x="630" y="350.0" text-anchor="end" fill="#fff" fill-opacity=".4" font-size="12">เขตน้ำลึก</text><line x1="0" x2="640" y1="580.0" y2="580.0" stroke="#fff" stroke-opacity=".13" stroke-dasharray="6 9"/><text x="10" y="575.0" fill="#fff" fill-opacity=".55" font-size="12">100 ม.</text><text x="630" y="575.0" text-anchor="end" fill="#fff" fill-opacity=".4" font-size="12">เขตทะเลลึก</text><line x1="0" x2="640" y1="805.0" y2="805.0" stroke="#fff" stroke-opacity=".13" stroke-dasharray="6 9"/><text x="10" y="800.0" fill="#fff" fill-opacity=".55" font-size="12">150 ม.</text><text x="630" y="800.0" text-anchor="end" fill="#fff" fill-opacity=".4" font-size="12">เขตก้นมหาสมุทร</text><line x1="0" x2="640" y1="1030.0" y2="1030.0" stroke="#fff" stroke-opacity=".13" stroke-dasharray="6 9"/><text x="10" y="1025.0" fill="#fff" fill-opacity=".55" font-size="12">200 ม.</text><circle class="snow" style="--d:-1.9s;--t:10.3s" cx="388" cy="1038" r="1.6" fill="#cfefff" opacity=".4"/><circle class="snow" style="--d:-5.0s;--t:7.4s" cx="23" cy="900" r="1.6" fill="#cfefff" opacity=".4"/><circle class="snow" style="--d:-4.4s;--t:8.2s" cx="491" cy="973" r="2" fill="#cfefff" opacity=".4"/><circle class="snow" style="--d:-3.8s;--t:10.8s" cx="164" cy="657" r="2" fill="#cfefff" opacity=".4"/><circle class="snow" style="--d:-1.2s;--t:12.6s" cx="409" cy="1179" r="1.2" fill="#cfefff" opacity=".4"/><circle class="snow" style="--d:-5.4s;--t:7.4s" cx="615" cy="463" r="1.6" fill="#cfefff" opacity=".4"/><circle class="snow" style="--d:-6.2s;--t:11.9s" cx="285" cy="904" r="2" fill="#cfefff" opacity=".4"/><circle class="snow" style="--d:-5.8s;--t:12.3s" cx="447" cy="824" r="2" fill="#cfefff" opacity=".4"/><circle class="snow" style="--d:-6.4s;--t:9.7s" cx="147" cy="794" r="1.2" fill="#cfefff" opacity=".4"/><circle class="snow" style="--d:-0.3s;--t:10.0s" cx="274" cy="1108" r="1.6" fill="#cfefff" opacity=".4"/><circle class="snow" style="--d:-6.2s;--t:12.1s" cx="441" cy="939" r="1.6" fill="#cfefff" opacity=".4"/><circle class="snow" style="--d:-4.6s;--t:10.2s" cx="427" cy="1018" r="1.2" fill="#cfefff" opacity=".4"/><circle class="snow" style="--d:-7.2s;--t:11.1s" cx="39" cy="706" r="2" fill="#cfefff" opacity=".4"/><circle class="snow" style="--d:-5.4s;--t:8.0s" cx="344" cy="974" r="2" fill="#cfefff" opacity=".4"/><circle class="snow" style="--d:-4.6s;--t:11.3s" cx="226" cy="1068" r="2" fill="#cfefff" opacity=".4"/><circle class="snow" style="--d:-2.1s;--t:7.7s" cx="503" cy="1074" r="1.6" fill="#cfefff" opacity=".4"/><circle class="orb" style="--d:-0.3s" cx="120" cy="560" r="7" fill="#7ffbe8"/><circle class="orb" style="--d:-2.4s" cx="500" cy="700" r="7" fill="#7ffbe8"/><circle class="orb" style="--d:-1.2s" cx="260" cy="880" r="7" fill="#7ffbe8"/><circle class="orb" style="--d:-0.5s" cx="540" cy="1010" r="7" fill="#7ffbe8"/><circle class="orb" style="--d:-0.9s" cx="90" cy="1120" r="7" fill="#7ffbe8"/><path d="M40 760 Q120 700 230 740 Q300 700 360 750 L330 765 Q230 790 120 780Z" fill="#000" opacity=".16"/><ellipse cx="120" cy="1310" rx="130" ry="46" fill="#04101f"/><ellipse cx="520" cy="1316" rx="170" ry="52" fill="#050f1d"/><path class="sw" style="--d:-1.2s" d="M20 1300 Q9 1256 13 1211 Q32 1256 27 1300Z" fill="#157a68" opacity=".7"/><path class="sw" style="--d:-1.8s" d="M58 1300 Q45 1261 62 1222 Q70 1261 65 1300Z" fill="#157a68" opacity=".7"/><path class="sw" style="--d:-1.8s" d="M96 1300 Q99 1258 96 1215 Q108 1258 103 1300Z" fill="#157a68" opacity=".7"/><path class="sw" style="--d:-0.7s" d="M134 1300 Q121 1264 135 1228 Q146 1264 141 1300Z" fill="#157a68" opacity=".7"/><path class="sw" style="--d:-0.2s" d="M172 1300 Q177 1280 165 1260 Q184 1280 179 1300Z" fill="#157a68" opacity=".7"/><path class="sw" style="--d:-0.6s" d="M210 1300 Q209 1250 211 1200 Q222 1250 217 1300Z" fill="#157a68" opacity=".7"/><path class="sw" style="--d:-0.8s" d="M248 1300 Q256 1260 241 1221 Q260 1260 255 1300Z" fill="#157a68" opacity=".7"/><path class="sw" style="--d:-1.0s" d="M286 1300 Q283 1252 282 1205 Q298 1252 293 1300Z" fill="#157a68" opacity=".7"/><path class="sw" style="--d:-2.6s" d="M324 1300 Q322 1252 330 1203 Q336 1252 331 1300Z" fill="#157a68" opacity=".7"/><path class="sw" style="--d:-1.6s" d="M362 1300 Q368 1252 357 1205 Q374 1252 369 1300Z" fill="#157a68" opacity=".7"/><path class="sw" style="--d:-2.9s" d="M400 1300 Q411 1260 408 1221 Q412 1260 407 1300Z" fill="#157a68" opacity=".7"/><path class="sw" style="--d:-1.3s" d="M438 1300 Q447 1272 437 1243 Q450 1272 445 1300Z" fill="#157a68" opacity=".7"/><path class="sw" style="--d:-0.9s" d="M476 1300 Q470 1250 484 1201 Q488 1250 483 1300Z" fill="#157a68" opacity=".7"/><path class="sw" style="--d:-1.6s" d="M514 1300 Q500 1270 519 1241 Q526 1270 521 1300Z" fill="#157a68" opacity=".7"/><path class="sw" style="--d:-0.9s" d="M552 1300 Q550 1262 548 1223 Q564 1262 559 1300Z" fill="#157a68" opacity=".7"/><path class="sw" style="--d:-1.9s" d="M590 1300 Q586 1278 596 1257 Q602 1278 597 1300Z" fill="#157a68" opacity=".7"/><path class="sw" style="--d:-2.0s" d="M628 1300 Q625 1269 628 1238 Q640 1269 635 1300Z" fill="#157a68" opacity=".7"/>
+        <polygon points="60,100 120,100 190,360 90,360" fill="#bfeaff" opacity=".06"/><polygon points="300,100 380,100 470,360 340,360" fill="#bfeaff" opacity=".05"/><polygon points="470,100 520,100 600,360 520,360" fill="#bfeaff" opacity=".06"/><g class="bgfish a"><ellipse rx="12" ry="5" fill="#0a2d52" opacity=".6"/><path d="M-11 0 L-19 -5 L-19 5Z" fill="#0a2d52" opacity=".6"/></g><g class="bgfish b"><ellipse rx="9" ry="4" fill="#0a2d52" opacity=".5"/><path d="M-8 0 L-14 -4 L-14 4Z" fill="#0a2d52" opacity=".5"/></g><path class="sw" style="--d:-1s;transform-origin:70px 360px" d="M70 360 Q60 320 74 290 Q84 320 78 360Z" fill="#1fae8a" opacity=".7"/><path class="sw" style="--d:-2s;transform-origin:560px 360px" d="M560 360 Q548 316 566 280 Q576 318 570 360Z" fill="#2bc79a" opacity=".7"/><path class="sw" style="--d:-.5s;transform-origin:600px 360px" d="M600 360 Q592 330 604 306 Q612 332 608 360Z" fill="#34e3b0" opacity=".7"/><g class="wvg"><path class="wv" d="M-160 100 Q-120 92 -80 100 T0 100 T80 100 T160 100 T240 100 T320 100 T400 100 T480 100 T560 100 T640 100 T720 100 T800 100" stroke="#bfeaff" fill="none" stroke-width="2" opacity=".75"/><path class="wv2" d="M-160 100 Q-120 92 -80 100 T0 100 T80 100 T160 100 T240 100 T320 100 T400 100 T480 100 T560 100 T640 100 T720 100 T800 100" stroke="#e8f8ff" fill="none" stroke-width="1.2" opacity=".4" transform="translate(0,5)"/></g>
+        <rect x="30" y="104" width="10" height="70" fill="#7a4d24"/><rect x="190" y="104" width="10" height="70" fill="#7a4d24"/>
+        <rect x="0" y="92" width="230" height="12" rx="3" fill="#a06a35"/>
+        <circle cx="120" cy="52" r="15" fill="#f5c9a0"/><path d="M104 48 Q120 28 136 48Z" fill="#ff6f61"/><rect x="108" y="66" width="24" height="26" rx="8" fill="#52c8f5"/>
+        <g id="rig" style="transform-origin:132px 76px"><path d="M132 76 Q250 20 330 30" stroke="#6d4423" stroke-width="4" fill="none" stroke-linecap="round"/>
+                <rect id="lineA" x="329" y="30" width="2" height="70" fill="#fff" style="transform-origin:330px 30px;transform:scaleY(.1)"/>
+        <g id="bobOuter"><g id="bobInner"><circle cx="330" cy="30" r="7" fill="#ff6f61"/><path d="M323 30 H337" stroke="#fff" stroke-width="3"/></g></g></g>
+        <g id="under" style="transform-origin:330px 100px"><rect id="lineB" x="329.4" y="100" width="1.4" height="0" fill="#fff" style="opacity:0"/><circle id="hook" cx="330" cy="100" r="3.6" fill="#e9eef2" style="opacity:0"/></g>
+        <ellipse id="ring0" class="ring" cx="330" cy="100" rx="14" ry="4" fill="none" stroke="#fff" stroke-width="2" style="opacity:0"/><ellipse id="ring1" class="ring" cx="330" cy="100" rx="14" ry="4" fill="none" stroke="#fff" stroke-width="2" style="opacity:0"/>
+        <g id="shadowfish" style="opacity:0"><ellipse cx="0" cy="0" rx="22" ry="11" fill="#04182e" opacity=".55"/><path d="M-20 0 L-34 -9 L-34 9Z" fill="#04182e" opacity=".55"/></g>
+        <g id="bangw"><g id="bang" style="opacity:0"><circle cx="372" cy="62" r="16" fill="#ffd23f"/><text x="372" y="70" text-anchor="middle" font-size="24" font-weight="800" fill="#04182e">!</text></g></g>
+      <g id="fx"></g>
+      </svg>
+      <div class="depthhud" id="depthHud"></div>
+      <div class="catchpop" id="catchPop" hidden></div>
+    </div>
+    <div class="power" id="power" hidden><div class="pfill" id="pfill"></div><div class="ptick" id="ptick"></div><span class="ptxt" id="ptxt"></span></div>
+    <div class="catchbar" id="catchbar" hidden><div class="fill" id="fill"></div><span class="ctext" id="ctext"></span></div>
+    <div class="fishctl"><button class="bub big" id="castBtn" data-act="cast" style="--c:var(--sky)">เหวี่ยงเบ็ด (กดค้าง)</button><button class="ghost" id="autoBtn" data-act="auto">โหมดชิว (ตกต่อเนื่องอัตโนมัติ): ปิด</button></div>
+    <div class="fishmsg" id="fishMsg"></div>
+    <div class="ftable" id="ftable"></div>
+  </section>
+
+  <section id="shop" class="screen" hidden>
+    <div class="head"><h2>ร้านค้า</h2><p>ใช้เหรียญที่ได้จากการตกปลา ซื้อตัวช่วยไว้ใช้ตอนทำโจทย์</p></div>
+    <div style="text-align:center;margin:0 0 12px"><button class="bub" style="--c:var(--pink,#ff8fc7)" data-act="gogacha">🎁 ไปตู้กาชา (สุ่มของด้วยเหรียญ)</button></div>
+    <div class="shoplist" id="shopList"></div>
+  </section>
+  <section id="gacha" class="screen" hidden>
+    <div class="head"><h2>ตู้กาชาปอง</h2><p>เลื่อนเลือกเหรียญที่จะหยอด ยิ่งหยอดมาก ยิ่งมีโอกาสได้ของมากขึ้นและได้ของเยอะขึ้น ตามราคาของแต่ละชิ้น</p></div>
+    <div class="gmach">
+      <div class="gwheelwrap"><svg viewBox="0 0 300 300" id="gsvg" aria-label="วงล้อกาชา">
+        <circle cx="150" cy="150" r="148" fill="#0b2a4a" stroke="#ffd23f" stroke-width="3"/>
+        <circle class="bulb b0" cx="150.0" cy="6.0" r="4"/><circle class="bulb b1" cx="187.3" cy="10.9" r="4"/><circle class="bulb b0" cx="222.0" cy="25.3" r="4"/><circle class="bulb b1" cx="251.8" cy="48.2" r="4"/><circle class="bulb b0" cx="274.7" cy="78.0" r="4"/><circle class="bulb b1" cx="289.1" cy="112.7" r="4"/><circle class="bulb b0" cx="294.0" cy="150.0" r="4"/><circle class="bulb b1" cx="289.1" cy="187.3" r="4"/><circle class="bulb b0" cx="274.7" cy="222.0" r="4"/><circle class="bulb b1" cx="251.8" cy="251.8" r="4"/><circle class="bulb b0" cx="222.0" cy="274.7" r="4"/><circle class="bulb b1" cx="187.3" cy="289.1" r="4"/><circle class="bulb b0" cx="150.0" cy="294.0" r="4"/><circle class="bulb b1" cx="112.7" cy="289.1" r="4"/><circle class="bulb b0" cx="78.0" cy="274.7" r="4"/><circle class="bulb b1" cx="48.2" cy="251.8" r="4"/><circle class="bulb b0" cx="25.3" cy="222.0" r="4"/><circle class="bulb b1" cx="10.9" cy="187.3" r="4"/><circle class="bulb b0" cx="6.0" cy="150.0" r="4"/><circle class="bulb b1" cx="10.9" cy="112.7" r="4"/><circle class="bulb b0" cx="25.3" cy="78.0" r="4"/><circle class="bulb b1" cx="48.2" cy="48.2" r="4"/><circle class="bulb b0" cx="78.0" cy="25.3" r="4"/><circle class="bulb b1" cx="112.7" cy="10.9" r="4"/>
+        <g id="gwheel" style="transform-origin:150px 150px"></g>
+        <circle cx="150" cy="150" r="22" fill="#ffd23f" stroke="#fff" stroke-width="3"/><text x="150" y="157" text-anchor="middle" font-size="20">🎁</text>
+        <path d="M150 20 L138 -2 L162 -2Z" transform="translate(0,16)" fill="#ff6f61" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>
+      </svg></div>
+      <div class="gctl">
+        <div class="gcoin"><i class="coin"></i><b id="gcv">5</b> เหรียญ</div>
+        <input type="range" id="gcoin" min="5" max="50" step="5" value="5" aria-label="จำนวนเหรียญที่หยอด">
+        <div class="gsum" id="gsum"></div>
+      </div>
+      <button class="bub big" id="gspin" data-act="gspin" style="--c:var(--sun)">หมุนวงล้อ!</button>
+      <div class="gres" id="gres" aria-live="polite"></div>
+      <div class="glegend" id="glegend"></div>
+    </div>
+  </section>
+</main>
+<div class="layer front" id="fishFront"></div>
+<div class="toast" id="toast" hidden></div>
+<script>
+/* ===== ตัวสร้างโจทย์ (สุ่มใหม่ทุกครั้ง, จำนวนเต็มเท่านั้น, ตัวคูณ/ตัวหารไม่เกิน 12) ===== */
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[R(0,a.length-1)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+const N=n=>'<b class="num">'+fmt(n)+'</b>';
+const fr=(n,d)=>'<span class="fr"><i>'+n+'</i><i>'+d+'</i></span>';
+const BL='<span class="blank">?</span>';
+const PLACE=['หน่วย','สิบ','ร้อย','พัน','หมื่น'];
+
+function intChoices(ans,extra){
+  extra=extra||[];
+  const set=new Set([ans]);
+  const cands=extra.concat([ans+1,ans-1,ans+10,ans-10,ans+100,ans-100,ans+2,ans-2,ans+5,ans-5,ans+1000,ans-1000,ans*2]);
+  for(const c of shuffle(cands)){
+    if(set.size>=4)break;
+    if(Number.isInteger(c)&&c>=0&&c<=100000&&!(ans<1000&&c>=1000)&&!set.has(c))set.add(c);
+  }
+  for(let k=1;set.size<4&&k<200;k++){
+    for(const c of [ans+k*3,ans-k*3]){if(set.size<4&&c>=0&&c<=100000&&!(ans<1000&&c>=1000))set.add(c)}
+  }
+  const arr=shuffle([...set]);
+  return {choices:arr.map(fmt),correct:arr.indexOf(ans)};
+}
+function fracChoices(n,d,extra){
+  extra=extra||[];
+  const key=(a,b)=>a+'/'+b;
+  const m=new Map([[key(n,d),[n,d]]]);
+  const cands=extra.concat([[n+1,d],[n-1,d],[n,d+1],[n,d-1],[d-n,d],[n+2,d],[n,d+2],[n-2,d]]);
+  for(const c of shuffle(cands)){
+    if(m.size>=4)break;
+    if(c[0]>=1&&c[1]>=2&&c[0]<c[1]&&!m.has(key(c[0],c[1])))m.set(key(c[0],c[1]),c);
+  }
+  for(let k=2;m.size<4&&k<30;k++){const c=[1,d+k];if(!m.has(key(c[0],c[1])))m.set(key(c[0],c[1]),c)}
+  const arr=shuffle([...m.values()]);
+  return {choices:arr.map(c=>fr(c[0],c[1])),correct:arr.findIndex(c=>c[0]===n&&c[1]===d)};
+}
+function qInt(text,ans,hint,sol,extra){const c=intChoices(ans,extra);return {kind:'int',text,ans,hint,sol,choices:c.choices,correct:c.correct}}
+function qFrac(text,n,d,hint,sol,extra){const c=fracChoices(n,d,extra);return {kind:'frac',text,an:n,ad:d,hint,sol,choices:c.choices,correct:c.correct}}
+function qPick(text,choices,correct,hint,sol){return {kind:'pick',text,choices,correct,hint,sol}}
+
+/* ---------- ด่าน 1: จำนวนนับไม่เกิน 100,000 และ 0 ---------- */
+function gValue(){
+  for(;;){
+    const len=R(4,5),ds=[R(1,9)];
+    for(let i=1;i<len;i++)ds.push(R(0,9));
+    const idx=R(0,len-1),d=ds[idx];
+    if(d===0||ds.filter(x=>x===d).length!==1)continue;
+    const n=+ds.join(''),p=len-1-idx,val=d*Math.pow(10,p);
+    const how='ดูว่าเลขนั้นอยู่หลักอะไร นับจากขวา: หน่วย สิบ ร้อย พัน หมื่น แล้วเอาเลขไปคูณค่าของหลัก';
+    if(Math.random()<.5){
+      return qInt('เลข '+N(d)+' ในจำนวน '+N(n)+' มีค่าเท่าไร',val,how,
+        'เลข '+d+' อยู่ในหลัก'+PLACE[p]+'<br>ค่า = '+d+' × '+fmt(Math.pow(10,p))+' = <b>'+fmt(val)+'</b>',
+        [d,d*Math.pow(10,Math.max(0,p-1)),d*Math.pow(10,Math.min(4,p+1))]);
+    }
+    const ch=shuffle([PLACE[p]].concat(shuffle(PLACE.filter((_,i)=>i!==p)).slice(0,3)));
+    return qPick('เลข '+N(d)+' ในจำนวน '+N(n)+' อยู่ในหลักอะไร',ch,ch.indexOf(PLACE[p]),how,
+      'นับจากขวา: '+PLACE.slice(0,len).map((x,i)=>x+' ('+ds[len-1-i]+')').join(', ')+'<br>เลข '+d+' อยู่ในหลัก<b>'+PLACE[p]+'</b>');
+  }
+}
+function gExpand(){
+  const len=R(4,5),ds=[R(1,9)];
+  for(let i=1;i<len;i++)ds.push(Math.random()<.3?0:R(0,9));
+  const n=+ds.join('');
+  const terms=ds.map((d,i)=>d*Math.pow(10,len-1-i)).filter(x=>x>0);
+  const extra=[+ds.filter(x=>x!==0).join(''),n+10,n-10];
+  const how='เขียนค่าของแต่ละหลักแล้วรวมกัน หลักที่เป็น 0 ไม่มีค่า (เขียนเลข 0 ไว้ในหลักนั้น)';
+  if(Math.random()<.5){
+    return qInt('จำนวนใดเท่ากับ<br>'+terms.map(N).join(' + ')+' ?',n,how,
+      terms.map(fmt).join(' + ')+' = <b>'+fmt(n)+'</b><br><small>หลักที่ไม่มีในผลบวก แสดงว่าเป็น 0</small>',extra);
+  }
+  const words=ds.map((d,i)=>'<b class="num">'+d+'</b> '+PLACE[len-1-i]).join(' ');
+  return qInt(words+'<br>คือจำนวนใด',n,how,
+    'เอาเลขแต่ละหลักมาเรียงกัน: '+ds.join(' ')+'<br>ได้จำนวน <b>'+fmt(n)+'</b>',extra);
+}
+function gCompare(){
+  const len=R(4,5);
+  const a=R(Math.pow(10,len-1),Math.pow(10,len)-1);
+  let A=N(a),b,why;
+  if(Math.random()<.2){
+    b=a;
+    const ds=String(a).split('');
+    const terms=ds.map((d,i)=>+d*Math.pow(10,len-1-i)).filter(x=>x>0);
+    if(terms.length>=2)A=terms.map(N).join(' + ');
+  }else{
+    const s=String(a).split(''),i=R(0,len-1);
+    let nd;do{nd=R(i===0?1:0,9)}while(nd===+s[i]);
+    s[i]=nd;b=+s.join('');
+  }
+  const sym=a>b?'>':a<b?'<':'=';
+  const sa=String(a),sb=String(b);
+  let k=0;while(k<len&&sa[k]===sb[k])k++;
+  why=a===b?'ทั้งสองจำนวนมีค่าเท่ากัน จึงใช้ <b>=</b>':
+    'เทียบจากซ้ายไปขวา หลักที่ต่างกันก่อนคือหลัก'+PLACE[len-1-k]+': '+sa[k]+' กับ '+sb[k]+'<br>'+fmt(a)+' '+sym+' '+fmt(b);
+  return qPick(A+' &nbsp;'+BL+'&nbsp; '+N(b)+'<br><small>ใส่เครื่องหมายอะไรลงใน ?</small>',['>','<','='],['>','<','='].indexOf(sym),
+    'เทียบจากหลักซ้ายสุดก่อน ถ้าเท่ากันค่อยเทียบหลักถัดไป  (> มากกว่า, < น้อยกว่า, = เท่ากัน)',why);
+}
+function gOrder(){
+  const len=R(4,5),set=new Set();
+  const base=R(Math.pow(10,len-1),Math.pow(10,len)-1);
+  const close=Math.random()<.5;
+  while(set.size<4){
+    set.add(close?Math.min(Math.pow(10,len)-1,Math.max(Math.pow(10,len-1),base-base%100+R(0,99)+100*R(-3,3))):R(Math.pow(10,len-1),Math.pow(10,len)-1));
+  }
+  const arr=[...set],so=arr.slice().sort((x,y)=>x-y);
+  const k=pick([['น้อยที่สุด',0],['มากที่สุด',3],['มากเป็นอันดับสอง',2],['น้อยเป็นอันดับสอง',1]]);
+  return qInt('จาก '+arr.map(N).join(' , ')+'<br>จำนวนใด'+k[0],so[k[1]],
+    'เรียงลำดับจากน้อยไปมากก่อน โดยเทียบจากหลักซ้ายสุด',
+    'เรียงจากน้อยไปมาก: '+so.map(fmt).join(' &lt; ')+'<br>จำนวนที่'+k[0]+'คือ <b>'+fmt(so[k[1]])+'</b>',so.filter(x=>x!==so[k[1]]));
+}
+function gZero(){
+  const n=R(1,99999),m=R(1,12);
+  const forms=[
+    ()=>[N(n)+' + 0',n,'จำนวนใดบวกกับ 0 ได้จำนวนเดิม'],
+    ()=>['0 + '+N(n),n,'0 บวกจำนวนใด ได้จำนวนนั้น'],
+    ()=>[N(n)+' − 0',n,'จำนวนใดลบ 0 ได้จำนวนเดิม'],
+    ()=>[N(n)+' × 0',0,'จำนวนใดคูณกับ 0 ได้ 0 เสมอ'],
+    ()=>['0 × '+N(m),0,'0 คูณจำนวนใดก็ได้ 0'],
+    ()=>[N(n)+' − '+N(n),0,'จำนวนที่ลบกับตัวมันเอง ได้ 0'],
+    ()=>['0 ÷ '+N(m),0,'0 หารด้วยจำนวนใด (ที่ไม่ใช่ 0) ได้ 0']
+  ];
+  const f=pick(forms)();
+  return qInt(f[0]+' = ?',f[1],f[2],f[0].replace(/<[^>]+>/g,'')+' = <b>'+fmt(f[1])+'</b><br><small>'+f[2]+'</small>',[n,1,0]);
+}
+
+/* ---------- ด่าน 2: บวก ลบ ---------- */
+function vert(a,b,op,r){
+  const A=fmt(a),B=fmt(b),Rr=fmt(r),w=Math.max(A.length,B.length,Rr.length)+1;
+  return '<pre class="vert">'+' '+A.padStart(w)+'\n'+op+B.padStart(w+0)+'\n'+'─'.repeat(w+1)+'\n'+' '+Rr.padStart(w)+'</pre>';
+}
+const ADD_HINT='ตั้งหลักให้ตรงกัน บวกจากหลักหน่วยไปทางซ้าย ถ้าผลบวกเกิน 9 ให้ทด 1 ไปหลักถัดไป';
+const SUB_HINT='ตั้งหลักให้ตรงกัน ลบจากหลักหน่วยไปทางซ้าย ถ้าตัวตั้งน้อยกว่าตัวลบ ให้ขอยืม 1 จากหลักถัดไป (ได้ 10)';
+function hasCarry(a,b){let x=a,y=b,c=0;while(x>0||y>0){const s=x%10+y%10+c;if(s>9)return true;c=0;x=Math.floor(x/10);y=Math.floor(y/10)}return false}
+function hasBorrow(a,b){let x=a,y=b;while(y>0){if(x%10<y%10)return true;x=Math.floor(x/10);y=Math.floor(y/10)}return false}
+function mkAdd(a,b){return qInt(N(a)+' + '+N(b)+' = ?',a+b,ADD_HINT,vert(a,b,'+',a+b)+'<br>ตอบ <b>'+fmt(a+b)+'</b>',[a+b+10,a+b-10,a+b+100,a+b-100,a+b+1000])}
+function mkSub(a,b){return qInt(N(a)+' − '+N(b)+' = ?',a-b,SUB_HINT,vert(a,b,'−',a-b)+'<br>ตอบ <b>'+fmt(a-b)+'</b>',[a-b+10,a-b-10,a-b+100,a-b-100,a-b+1000])}
+function gAddEasy(){
+  const len=3,a=[],b=[];
+  for(let i=0;i<len;i++){const x=R(i===0?1:0,8);a.push(x);b.push(R(i===0?1:0,9-x))}
+  return mkAdd(+a.join(''),+b.join(''));
+}
+function gAddCarry(){for(;;){const a=R(100,899),b=R(10,999-a);if(hasCarry(a,b))return mkAdd(a,b)}}
+function gAddK(){for(;;){const a=R(1000,8999),b=R(100,9999-a);if(hasCarry(a,b))return mkAdd(a,b)}}
+function gSubBorrow(){for(;;){const a=R(100,999),b=R(10,a-1);if(hasBorrow(a,b))return mkSub(a,b)}}
+function gSubK(){for(;;){const a=R(1000,9999),b=R(100,a-1);if(hasBorrow(a,b))return mkSub(a,b)}}
+function gAddSub45(){
+  for(;;){
+    const t=R(1,3);
+    if(t===1){const a=R(100,500),b=R(50,300),c=R(10,199);return qInt(N(a)+' + '+N(b)+' + '+N(c)+' = ?',a+b+c,ADD_HINT+' (บวกทีละคู่)',fmt(a)+' + '+fmt(b)+' = '+fmt(a+b)+'<br>'+fmt(a+b)+' + '+fmt(c)+' = <b>'+fmt(a+b+c)+'</b>',[a+b+c+100,a+b+c-100,a+b+c+10])}
+    if(t===2){const a=R(100,999),b=R(10,a-1);return mkSub(a,b)}
+    const a=R(100,899),b=R(10,999-a);return mkAdd(a,b);
+  }
+}
+function gMissing(){
+  const t=R(1,3);
+  const hint='ใช้ความสัมพันธ์ของการบวกกับการลบ: ถ้ารู้ผลรวมกับตัวบวกตัวหนึ่ง ให้เอาผลรวมลบตัวที่รู้';
+  if(t===1){const x=R(10,600),b=R(10,999-x);return qInt(BL+' + '+N(b)+' = '+N(x+b),x,hint,fmt(x+b)+' − '+fmt(b)+' = <b>'+fmt(x)+'</b>',[x+b,x+10])}
+  if(t===2){const b=R(10,600),x=R(10,999-b);return qInt(N(b)+' + '+BL+' = '+N(x+b),x,hint,fmt(x+b)+' − '+fmt(b)+' = <b>'+fmt(x)+'</b>',[x+b,x+10])}
+  const a=R(100,999),c=R(10,a-10);
+  return qInt(N(a)+' − '+BL+' = '+N(c),a-c,'ตัวลบ = ตัวตั้ง − ผลลบ',fmt(a)+' − '+fmt(c)+' = <b>'+fmt(a-c)+'</b>',[a+c,c]);
+}
+
+/* ---------- ด่าน 3: คูณ หาร (ตัวเลขไม่เกิน 12) ---------- */
+function gTable(lo,hi){
+  return function(){
+    const a=R(lo,hi),b=R(1,12),sw=Math.random()<.5;
+    const lad=[];for(let i=1;i<=Math.min(b,12);i++)lad.push(a*i);
+    return qInt((sw?N(b)+' × '+N(a):N(a)+' × '+N(b))+' = ?',a*b,
+      'ท่องสูตรคูณแม่ '+a+': '+[1,2,3,4,5].map(i=>a*i).join(', ')+' ...',
+      'แม่ '+a+': '+lad.join(', ')+'<br>'+a+' × '+b+' = <b>'+fmt(a*b)+'</b>',[a*(b+1),a*(b-1),a+b]);
+  };
+}
+function gDiv(){
+  const a=R(2,12),b=R(1,12),p=a*b;
+  return qInt(N(p)+' ÷ '+N(a)+' = ?',b,'การหารคือการคูณย้อนกลับ ถามตัวเองว่า '+a+' × อะไร = '+p,
+    a+' × '+b+' = '+p+'<br>ดังนั้น '+p+' ÷ '+a+' = <b>'+b+'</b>',[b+1,b-1,a,p-a]);
+}
+function gMulMiss(){
+  const a=R(2,12),b=R(2,12),p=a*b,t=R(1,3);
+  if(t===1)return qInt(BL+' × '+N(a)+' = '+N(p),b,'ตัวคูณที่หายไป = ผลคูณ ÷ ตัวคูณที่รู้',p+' ÷ '+a+' = <b>'+b+'</b>',[a,p-a]);
+  if(t===2)return qInt(N(p)+' ÷ '+BL+' = '+N(b),a,'ตัวหาร = ตัวตั้ง ÷ ผลหาร',p+' ÷ '+b+' = <b>'+a+'</b>',[b,p-b]);
+  return qInt(BL+' ÷ '+N(a)+' = '+N(b),p,'ตัวตั้ง = ผลหาร × ตัวหาร',b+' × '+a+' = <b>'+p+'</b>',[a+b,p+a]);
+}
+
+/* ---------- ด่าน 4: ระคน (วงเล็บ → × ÷ → + −) ---------- */
+function evalSteps(tokens){
+  const t=tokens.slice(),steps=[],S=x=>typeof x==='number'?fmt(x):x,line=()=>t.map(S).join(' ').replace(/\( /g,'(').replace(/ \)/g,')');
+  let guard=0;
+  while(t.length>1&&guard++<30){
+    let lo=0,hi=t.length;const o=t.lastIndexOf('(');
+    if(o>=0){lo=o+1;hi=t.indexOf(')',o)}
+    let idx=-1;
+    for(let i=lo+1;i<hi;i+=2){if(t[i]==='×'||t[i]==='÷'){idx=i;break}}
+    if(idx<0)for(let i=lo+1;i<hi;i+=2){if(t[i]==='+'||t[i]==='−'){idx=i;break}}
+    if(idx<0){t.splice(o,3,t[o+1]);continue}
+    const a=t[idx-1],b=t[idx+1],op=t[idx];
+    const v=op==='×'?a*b:op==='÷'?a/b:op==='+'?a+b:a-b;
+    if(!Number.isInteger(v)||v<0)throw new Error('bad '+tokens.join(' '));
+    t.splice(idx-1,3,v);
+    const oo=t.lastIndexOf('(');if(oo>=0&&t[oo+2]===')')t.splice(oo,3,t[oo+1]);
+    steps.push({what:fmt(a)+' '+op+' '+fmt(b)+' = '+fmt(v),rest:line()});
+  }
+  return {value:t[0],steps};
+}
+function leftToRight(tokens){
+  if(tokens.includes('('))return null;
+  let v=tokens[0];
+  for(let i=1;i<tokens.length;i+=2){const b=tokens[i+1],op=tokens[i];v=op==='+'?v+b:op==='−'?v-b:op==='×'?v*b:v/b}
+  return v;
+}
+function mixQ(tokens){
+  const e=evalSteps(tokens);
+  const txt=tokens.map(x=>typeof x==='number'?N(x):x).join(' ').replace(/\( /g,'(').replace(/ \)/g,')');
+  const sol=e.steps.map((s,i)=>'ขั้น '+(i+1)+': '+s.what+(i<e.steps.length-1?'<br><small>→ '+s.rest+'</small>':'')).join('<br>')+'<br>ตอบ <b>'+fmt(e.value)+'</b>';
+  const wrong=leftToRight(tokens);
+  return qInt(txt+' = ?',e.value,'ลำดับการคิด: ในวงเล็บก่อน → คูณ/หาร → บวก/ลบ (ทำจากซ้ายไปขวา)',sol,wrong!==null&&Number.isInteger(wrong)?[wrong]:[]);
+}
+function gMix1(){
+  if(Math.random()<.5){const a=R(10,80),b=R(5,60),c=R(1,a+b-1);return mixQ([a,'+',b,'−',c])}
+  const a=R(30,99),b=R(1,a-1),c=R(1,60);return mixQ([a,'−',b,'+',c]);
+}
+function gMix2(){
+  const b=R(2,12),c=R(2,12),t=R(1,3);
+  if(t===1)return mixQ([R(10,99),'+',b,'×',c]);
+  if(t===2)return mixQ([b,'×',c,'+',R(10,99)]);
+  return mixQ([R(b*c,b*c+60),'−',b,'×',c]);
+}
+function gMix3(){
+  const c=R(2,12),k=R(2,12),b=c*k,t=R(1,3);
+  if(t===1)return mixQ([R(10,99),'+',b,'÷',c]);
+  if(t===2)return mixQ([R(k,k+80),'−',b,'÷',c]);
+  return mixQ([b,'÷',c,'+',R(10,99)]);
+}
+function gMix4(){
+  const c=R(2,12),t=R(1,4);
+  if(t===1)return mixQ(['(',R(5,40),'+',R(5,40),')','×',c]);
+  if(t===2){const b=R(1,30);return mixQ(['(',R(b+1,b+40),'−',b,')','×',c])}
+  const k=R(2,12),s=c*k,a=R(1,s-1);
+  if(t===3)return mixQ(['(',a,'+',s-a,')','÷',c]);
+  const d=c*k,bb=R(1,50);return mixQ(['(',bb+d,'−',bb,')','÷',c]);
+}
+function gMix5(){
+  for(let tries=0;tries<50;tries++){
+    const a=R(2,12),b=R(2,12),c=R(2,12),d=R(2,12),k=R(2,12),t=R(1,5);
+    let tk;
+    if(t===1)tk=[a,'×',b,'+',c,'×',d];
+    else if(t===2)tk=[a,'×',b,'−',c,'×',d];
+    else if(t===3)tk=[a,'×',b,'−',c*d,'÷',d];
+    else if(t===4)tk=['(',R(2,30),'+',R(2,30),')','×',c,'−',R(1,40)];
+    else tk=[R(20,99),'+',c*k,'÷',k,'×',d];
+    try{return mixQ(tk)}catch(e){}
+  }
+  return mixQ([2,'×',3,'+',4,'×',5]);
+}
+
+/* ---------- ด่าน 5: โจทย์ปัญหา 2 ขั้นตอน ---------- */
+const WHO=['น้องฟ้า','น้องบอส','น้องมะลิ','น้องต้น','แม่','พ่อ','ครูแก้ว','คุณลุง','น้องนุ่น','น้องกล้า'];
+const ITEMS=[['ส้ม','ผล'],['ลูกอม','เม็ด'],['ดินสอ','แท่ง'],['สติกเกอร์','ดวง'],['ลูกแก้ว','ลูก'],['ดอกกุหลาบ','ดอก'],['คุกกี้','ชิ้น'],['สมุด','เล่ม']];
+const BOXES=['ถุง','กล่อง','ถาด','แพ็ก'];
+const WHINT='อ่านโจทย์ให้ครบ แล้วแบ่งเป็น 2 ขั้นตอน: หาสิ่งที่ต้องรู้ก่อน แล้วค่อยนำไปหาคำตอบสุดท้าย';
+function wp(text,ans,steps,extra){
+  return qInt(text,ans,WHINT,steps.map((s,i)=>'ขั้นที่ '+(i+1)+': '+s).join('<br>')+'<br>ตอบ <b>'+fmt(ans)+'</b>',extra);
+}
+function wMulAdd(max){
+  const w=pick(WHO),[it,u]=pick(ITEMS),bx=pick(BOXES),a=R(2,max),b=R(2,max),c=R(2,30);
+  return wp(w+'ซื้อ'+it+' '+N(a)+' '+bx+' '+bx+'ละ '+N(b)+' '+u+' และได้รับเพิ่มอีก '+N(c)+' '+u+' ตอนนี้มี'+it+'ทั้งหมดกี่'+u,a*b+c,
+    [it+'ที่ซื้อ = '+a+' × '+b+' = '+a*b+' '+u,'รวมกับที่ได้เพิ่ม = '+(a*b)+' + '+c+' = '+(a*b+c)+' '+u],[a*b,a+b+c,a*b-c]);
+}
+function wMulSub(max){
+  const w=pick(WHO),[it,u]=pick(ITEMS),bx=pick(BOXES),a=R(2,max),b=R(2,max),c=R(1,a*b-1);
+  return wp(w+'มี'+it+' '+N(a)+' '+bx+' '+bx+'ละ '+N(b)+' '+u+' แจกเพื่อนไป '+N(c)+' '+u+' เหลือ'+it+'กี่'+u,a*b-c,
+    [it+'ทั้งหมด = '+a+' × '+b+' = '+a*b+' '+u,'เหลือ = '+(a*b)+' − '+c+' = '+(a*b-c)+' '+u],[a*b,a*b+c]);
+}
+function wDivAdd(max){
+  const w=pick(WHO),[it,u]=pick(ITEMS),bx=pick(BOXES),a=R(2,max),b=R(2,max),c=R(1,12);
+  return wp(w+'มี'+it+' '+N(a*b)+' '+u+' แบ่งใส่'+bx+' '+bx+'ละ '+N(b)+' '+u+' และมี'+bx+'ที่ใส่ไว้แล้วอีก '+N(c)+' '+bx+' รวมมีกี่'+bx,a+c,
+    ['แบ่งได้ = '+(a*b)+' ÷ '+b+' = '+a+' '+bx,'รวมกับที่มีอยู่ = '+a+' + '+c+' = '+(a+c)+' '+bx],[a,a*b,a+b+c]);
+}
+function wAddDiv(max){
+  const w=pick(WHO),[it,u]=pick(ITEMS),bx=pick(BOXES),c=R(2,max),k=R(2,max),s=c*k,a=R(1,s-1),b=s-a;
+  return wp(w+'ขาย'+it+'ตอนเช้า '+N(a)+' '+u+' ตอนบ่าย '+N(b)+' '+u+' แล้วแบ่งใส่'+bx+' '+bx+'ละ '+N(c)+' '+u+' ได้กี่'+bx,k,
+    ['ขายทั้งหมด = '+a+' + '+b+' = '+s+' '+u,'แบ่งใส่'+bx+' = '+s+' ÷ '+c+' = '+k+' '+bx],[s,k+1,k-1]);
+}
+function wAddMul(max){
+  const w=pick(WHO),[it,u]=pick(ITEMS),bx=pick(BOXES),a=R(2,max),b=R(2,max),c=R(2,max);
+  return wp(w+'มี'+it+' '+N(a)+' '+bx+' และมีอีก '+N(b)+' '+bx+' แต่ละ'+bx+'ใส่ '+N(c)+' '+u+' รวมมี'+it+'กี่'+u,(a+b)*c,
+    ['จำนวน'+bx+'ทั้งหมด = '+a+' + '+b+' = '+(a+b)+' '+bx,it+'ทั้งหมด = '+(a+b)+' × '+c+' = '+((a+b)*c)+' '+u],[a*c+b,a+b+c]);
+}
+function wDivMul(){
+  const w=pick(WHO),[it,u]=pick(ITEMS),bx=pick(BOXES),a=R(2,12),b=R(2,12),p=R(5,12);
+  return wp(w+'มี'+it+' '+N(a*b)+' '+u+' แบ่งใส่'+bx+' '+bx+'ละ '+N(b)+' '+u+' ถ้าขาย'+bx+'ละ '+N(p)+' บาท ขายหมดจะได้เงินกี่บาท',a*p,
+    ['แบ่งได้ = '+(a*b)+' ÷ '+b+' = '+a+' '+bx,'ได้เงิน = '+a+' × '+p+' = '+(a*p)+' บาท'],[a*b*p,a+p]);
+}
+function wSubSub(sc){
+  sc=+sc;
+  const w=pick(WHO),a=sc===2?R(10000,99000):sc===1?R(1000,9000):R(100,900),b=R(10,Math.floor(a/3)),c=R(10,Math.floor((a-b)/2));
+  const item=pick(['ขนม','หนังสือ','ของเล่น','เสื้อ']);
+  return wp(w+'มีเงิน '+N(a)+' บาท ซื้อ'+item+'ราคา '+N(b)+' บาท และซื้อน้ำราคา '+N(c)+' บาท เหลือเงินกี่บาท',a-b-c,
+    ['ใช้เงินไป = '+b+' + '+c+' = '+(b+c)+' บาท','เหลือ = '+a+' − '+(b+c)+' = '+(a-b-c)+' บาท'],[a-b,a-c,a+b+c].map(x=>Math.max(0,x)));
+}
+function wSubAdd(sc){
+  sc=+sc;
+  const w=pick(WHO),[it,u]=pick(ITEMS);
+  const a=sc===2?R(10000,80000):sc===1?R(1000,8000):R(50,900),b=R(5,Math.floor(a/2));
+  const c=sc===2?R(100,15000):sc===1?R(100,1999):R(5,99);
+  return wp(w+'มี'+it+' '+N(a)+' '+u+' ใช้ไป '+N(b)+' '+u+' แล้วซื้อเพิ่มอีก '+N(c)+' '+u+' ตอนนี้มี'+it+'กี่'+u,a-b+c,
+    ['เหลือหลังใช้ = '+a+' − '+b+' = '+(a-b)+' '+u,'ซื้อเพิ่ม = '+(a-b)+' + '+c+' = '+(a-b+c)+' '+u],[a-b,a+b+c,a+c]);
+}
+const gW1=()=>pick([wMulAdd,wMulSub])(7);
+const gW2=()=>pick([wDivAdd,wAddDiv])(9);
+const gW3=()=>pick([wAddMul,wDivMul])(9);
+const gW4=()=>pick([wSubSub,wSubAdd])(0);
+const gW5=()=>pick([()=>wMulAdd(12),()=>wMulSub(12),()=>wDivAdd(12),()=>wAddDiv(12),()=>wAddMul(12),wDivMul,()=>wSubSub(0),()=>wSubAdd(0)])();
+
+/* ---------- ด่าน 6: เศษส่วน ---------- */
+function bar(n,d){let s='<div class="bar" aria-hidden="true">';for(let i=0;i<d;i++)s+='<i'+(i<n?' class="on"':'')+'></i>';return s+'</div>'}
+function gFrac1(){
+  const d=R(2,8),n=R(1,d-1);
+  return qFrac('แถบนี้แบ่งเป็นส่วนเท่าๆ กัน ส่วนที่ระบายสีเป็นเศษส่วนเท่าไร'+bar(n,d),n,d,
+    'ตัวส่วน = จำนวนส่วนทั้งหมดที่แบ่ง, ตัวเศษ = จำนวนส่วนที่สนใจ (ระบายสี)',
+    'แบ่งทั้งหมด <b>'+d+'</b> ส่วน เป็นตัวส่วน<br>ระบายสี <b>'+n+'</b> ส่วน เป็นตัวเศษ<br>ตอบ '+fr(n,d),[[d-n,d],[n,d+1]]);
+}
+function gFrac2(){
+  const same=Math.random()<.6;
+  let a,b,sym,why;
+  if(same){
+    const d=R(3,12);a=[R(1,d-1),d];do{b=[R(1,d-1),d]}while(b[0]===a[0]&&Math.random()<.8);
+    sym=a[0]>b[0]?'>':a[0]<b[0]?'<':'=';
+    why='ตัวส่วนเท่ากัน ให้เทียบตัวเศษ: '+a[0]+' '+sym+' '+b[0]+'<br>ดังนั้น '+fr(a[0],a[1])+' <b>'+sym+'</b> '+fr(b[0],b[1]);
+  }else{
+    const n=R(1,5),d1=R(n+1,10);let d2;do{d2=R(n+1,10)}while(d2===d1);
+    a=[n,d1];b=[n,d2];sym=d1<d2?'>':'<';
+    why='ตัวเศษเท่ากัน ตัวส่วนน้อยกว่า ส่วนจะใหญ่กว่า แต่ละชิ้นจึงใหญ่กว่า<br>ดังนั้น '+fr(a[0],a[1])+' <b>'+sym+'</b> '+fr(b[0],b[1]);
+  }
+  return qPick(fr(a[0],a[1])+' &nbsp;'+BL+'&nbsp; '+fr(b[0],b[1])+'<br><small>ใส่เครื่องหมายอะไรลงใน ?</small>',['>','<','='],['>','<','='].indexOf(sym),
+    'ตัวส่วนเท่ากัน: เศษมากกว่า = ค่ามากกว่า | ตัวเศษเท่ากัน: ตัวส่วนน้อยกว่า = ค่ามากกว่า',why);
+}
+function gFrac3(){
+  const d=R(3,12),a=R(1,d-2),b=R(1,d-1-a);
+  return qFrac(fr(a,d)+' + '+fr(b,d)+' = ?',a+b,d,'ตัวส่วนเท่ากัน ให้บวกเฉพาะตัวเศษ ส่วนตัวส่วนยังเท่าเดิม',
+    'ตัวส่วนเท่ากัน คือ '+d+'<br>บวกตัวเศษ: '+a+' + '+b+' = '+(a+b)+'<br>ตอบ '+fr(a+b,d),[[a,d],[a+b,d*2>12?d+1:d*2],[Math.max(1,a*b),d]]);
+}
+function gFrac4(){
+  const d=R(3,12),a=R(2,d-1),b=R(1,a-1);
+  return qFrac(fr(a,d)+' − '+fr(b,d)+' = ?',a-b,d,'ตัวส่วนเท่ากัน ให้ลบเฉพาะตัวเศษ ส่วนตัวส่วนยังเท่าเดิม',
+    'ตัวส่วนเท่ากัน คือ '+d+'<br>ลบตัวเศษ: '+a+' − '+b+' = '+(a-b)+'<br>ตอบ '+fr(a-b,d),[[a+b<d?a+b:a,d],[a-b,Math.max(2,d-b)]]);
+}
+function gFrac5(){
+  const w=pick(WHO),d=R(4,12),food=pick([['เค้ก','ก้อน'],['พิซซ่า','ถาด'],['ขนมปัง','ก้อน'],['ช็อกโกแลต','แท่ง']]);
+  const t=R(1,3);
+  if(t===1){
+    const a=R(1,d-2),b=R(1,d-1-a);
+    return qFrac(w+'แบ่ง'+food[0]+' 1 '+food[1]+' เป็น '+N(d)+' ส่วนเท่าๆ กัน กินไป '+N(a)+' ส่วน แล้วกินเพิ่มอีก '+N(b)+' ส่วน กินไปแล้วเป็นเศษส่วนเท่าไรของ'+food[0],a+b,d,
+      'แต่ละส่วนคือ 1/'+d+' เอาจำนวนส่วนที่กินมารวมกัน',
+      'กินครั้งแรก '+fr(a,d)+' กินเพิ่ม '+fr(b,d)+'<br>'+fr(a,d)+' + '+fr(b,d)+' = '+fr(a+b,d)+'<br>ตอบ '+fr(a+b,d),[[a,d],[d-a-b>0?d-a-b:1,d]]);
+  }
+  if(t===2){
+    const a=R(1,d-1);
+    return qFrac(w+'แบ่ง'+food[0]+' 1 '+food[1]+' เป็น '+N(d)+' ส่วนเท่าๆ กัน กินไป '+N(a)+' ส่วน เหลือ'+food[0]+'เป็นเศษส่วนเท่าไร',d-a,d,
+      'ทั้ง'+food[1]+'คือ '+d+'/'+d+' ลบส่วนที่กินไป',
+      'ทั้ง'+food[1]+' = '+fr(d,d)+'<br>'+fr(d,d)+' − '+fr(a,d)+' = '+fr(d-a,d)+'<br>ตอบ '+fr(d-a,d),[[a,d],[d-a,d+1]]);
+  }
+  const a=R(1,d-2),b=R(1,d-1-a),r=d-a-b;
+  return qFrac(w+'แบ่ง'+food[0]+' 1 '+food[1]+' เป็น '+N(d)+' ส่วนเท่าๆ กัน ให้พี่ '+N(a)+' ส่วน ให้น้อง '+N(b)+' ส่วน เหลือเป็นเศษส่วนเท่าไร',r,d,
+    'หาส่วนที่ให้ไปทั้งหมดก่อน แล้วเอาทั้งหมด (d/d) ลบ',
+    'ให้ไปทั้งหมด = '+a+' + '+b+' = '+(a+b)+' ส่วน<br>เหลือ = '+d+' − '+(a+b)+' = '+r+' ส่วน<br>ตอบ '+fr(r,d),[[a+b,d],[a,d]]);
+}
+
+/* ---------- ด่าน 7: แบบรูปของจำนวน ---------- */
+function seqHtml(arr,blankIdx,askNext){
+  let s='<span class="seq">';
+  arr.forEach((x,i)=>{s+=i===blankIdx?'<b>?</b>':'<b>'+fmt(x)+'</b>'});
+  if(askNext)s+='<b>?</b>';
+  return s+'</span>';
+}
+function arithSeq(start,step,len){const a=[];for(let i=0;i<len;i++)a.push(start+step*i);return a}
+function patQ(arr,blankIdx,askNext,hint,sol,extra){
+  const ans=askNext?arr[arr.length]:arr[blankIdx];
+  return qInt('หาจำนวนที่หายไป<br>'+seqHtml(askNext?arr.slice(0,-1):arr,askNext?-1:blankIdx,askNext),ans,hint,sol,extra);
+}
+function gPat1(){
+  const step=pick([1,2,3,5,10]),up=Math.random()<.65,start=up?R(1,50):R(step*7,step*7+40);
+  const full=arithSeq(start,up?step:-step,6);
+  const t=full.slice(0,5);
+  return qInt('จำนวนถัดไปคืออะไร<br>'+seqHtml(t,-1,true),full[5],
+    'ดูว่าจำนวนที่อยู่ติดกันต่างกันเท่าไร (เพิ่มขึ้นหรือลดลง)',
+    'ต่างกันทีละ '+step+' ('+(up?'เพิ่มขึ้น':'ลดลง')+')<br>'+fmt(t[4])+(up?' + ':' − ')+step+' = <b>'+fmt(full[5])+'</b>',[t[4]+(up?-step:step),full[5]+(up?step:-step)]);
+}
+function gPat2(){
+  const step=R(2,9),start=R(1,60),full=arithSeq(start,step,6),bi=R(1,4);
+  return qInt('หาจำนวนที่หายไป<br>'+seqHtml(full,bi,false),full[bi],
+    'หาว่าจำนวนข้างเคียงต่างกันทีละเท่าไร แล้วเติมให้ครบ',
+    'เพิ่มขึ้นทีละ '+step+'<br>'+fmt(full[bi-1])+' + '+step+' = <b>'+fmt(full[bi])+'</b>',[full[bi]+step,full[bi]-step]);
+}
+function gPat3(){
+  const step=pick([20,25,50,100,200,500,1000,2000]),up=Math.random()<.6,start=up?R(100,5000):R(step*7,step*7+3000);
+  const full=arithSeq(start,up?step:-step,6);
+  if(Math.random()<.5){const bi=R(1,4);
+    return qInt('หาจำนวนที่หายไป<br>'+seqHtml(full,bi,false),full[bi],'หาผลต่างของจำนวนที่อยู่ติดกัน',
+      'ต่างกันทีละ '+fmt(step)+' ('+(up?'เพิ่ม':'ลด')+')<br>'+fmt(full[bi-1])+(up?' + ':' − ')+fmt(step)+' = <b>'+fmt(full[bi])+'</b>',[full[bi]+step,full[bi]-step]);}
+  return qInt('จำนวนถัดไปคืออะไร<br>'+seqHtml(full.slice(0,5),-1,true),full[5],'หาผลต่างของจำนวนที่อยู่ติดกัน',
+    'ต่างกันทีละ '+fmt(step)+' ('+(up?'เพิ่ม':'ลด')+')<br>'+fmt(full[4])+(up?' + ':' − ')+fmt(step)+' = <b>'+fmt(full[5])+'</b>',[full[4]+step*(up?-1:1),full[5]+step*(up?1:-1)]);
+}
+function gPat4(){
+  if(Math.random()<.5){
+    const s=R(1,10),f=R(1,3),k=R(1,2),t=[s];
+    for(let i=0;i<5;i++)t.push(t[i]+f+k*i);
+    const d=t.slice(1).map((x,i)=>x-t[i]);
+    const nextD=f+k*5;
+    return qInt('จำนวนถัดไปคืออะไร<br>'+seqHtml(t,-1,true),t[5]+nextD,
+      'ลองหาผลต่างของแต่ละคู่ แล้วดูว่าผลต่างเปลี่ยนไปอย่างไร',
+      'ผลต่างคือ '+d.map(x=>'+'+x).join(', ')+' (เพิ่มขึ้นทีละ '+k+')<br>ผลต่างต่อไปคือ +'+nextD+'<br>'+fmt(t[5])+' + '+nextD+' = <b>'+fmt(t[5]+nextD)+'</b>',[t[5]+d[4],t[5]+nextD+1]);
+  }
+  const s=R(1,5),m=pick([2,3]),t=[s];
+  for(let i=0;i<4;i++)t.push(t[i]*m);
+  return qInt('จำนวนถัดไปคืออะไร<br>'+seqHtml(t,-1,true),t[4]*m,'ดูว่าจำนวนถัดไปเป็นกี่เท่าของจำนวนก่อนหน้า',
+    'แต่ละจำนวนเป็น '+m+' เท่าของจำนวนก่อนหน้า (คูณ '+m+')<br>'+fmt(t[4])+' × '+m+' = <b>'+fmt(t[4]*m)+'</b>',[t[4]+m,t[4]+(t[4]-t[3])]);
+}
+function gPat5(){
+  if(Math.random()<.5){
+    const s=R(1,20),a=R(1,5);let b;do{b=R(2,9)}while(b===a);
+    const t=[s];for(let i=0;i<6;i++)t.push(t[i]+(i%2===0?a:b));
+    const nx=t[6]+(6%2===0?a:b);
+    return qInt('จำนวนถัดไปคืออะไร<br>'+seqHtml(t,-1,true),nx,'ผลต่างสลับกัน 2 ค่า ลองดูว่าผลต่างเรียงกันเป็นแบบรูปอย่างไร',
+      'ผลต่างสลับกัน: +'+a+', +'+b+', +'+a+', +'+b+', ...<br>ต่อไปคือ +'+a+'<br>'+fmt(t[6])+' + '+a+' = <b>'+fmt(nx)+'</b>',[t[6]+b,nx+1]);
+  }
+  const x0=R(1,9),y0=R(2,9)*10,t=[];
+  for(let i=0;i<3;i++){t.push(x0+i);t.push(y0+i*10)}
+  const nx=x0+3;
+  return qInt('จำนวนถัดไปคืออะไร<br>'+seqHtml(t,-1,true),nx,'แบบรูปนี้มี 2 ชุดสลับกัน ลองแยกดูตำแหน่งคี่และตำแหน่งคู่',
+    'ชุดที่ 1 (ตำแหน่งที่ 1, 3, 5): '+t[0]+', '+t[2]+', '+t[4]+' เพิ่มทีละ 1<br>ชุดที่ 2 : '+t[1]+', '+t[3]+', '+t[5]+' เพิ่มทีละ 10<br>ตำแหน่งที่ 7 อยู่ชุดที่ 1: '+t[4]+' + 1 = <b>'+nx+'</b>',[y0+30,nx+1,nx-1]);
+}
+
+/* ---------- ด่านบอส: บวก ลบ ถึงหลักหมื่น ---------- */
+function gBossAdd(){for(;;){const a=R(10000,89999),b=R(1000,99999-a);if(hasCarry(a,b))return mkAdd(a,b)}}
+function gBossSub(){for(;;){const a=R(10000,99999),b=R(1000,a-1);if(hasBorrow(a,b))return mkSub(a,b)}}
+function gBossMulti(){
+  for(;;){
+    const t=R(1,3),hint='ทำจากซ้ายไปขวาทีละขั้น เขียนผลของแต่ละขั้นไว้ก่อน แล้วค่อยทำขั้นต่อไป';
+    if(t===1){const a=R(10000,60000),b=R(1000,30000),s=a+b,c=R(500,s-1);
+      return qInt(N(a)+' + '+N(b)+' − '+N(c)+' = ?',s-c,hint,'ขั้น 1: '+fmt(a)+' + '+fmt(b)+' = '+fmt(s)+'<br>ขั้น 2: '+fmt(s)+' − '+fmt(c)+' = <b>'+fmt(s-c)+'</b>',[s+c,s-c+1000])}
+    if(t===2){const a=R(10000,99999),b=R(500,a-1),m=a-b,c=R(100,Math.min(20000,99999-m));if(c<100)continue;
+      return qInt(N(a)+' − '+N(b)+' + '+N(c)+' = ?',m+c,hint,'ขั้น 1: '+fmt(a)+' − '+fmt(b)+' = '+fmt(m)+'<br>ขั้น 2: '+fmt(m)+' + '+fmt(c)+' = <b>'+fmt(m+c)+'</b>',[m-c<0?m:m-c,a+c])}
+    const a=R(10000,99999),b=R(500,Math.floor(a/2)),m=a-b,c=R(100,Math.floor(m/2));
+    return qInt(N(a)+' − '+N(b)+' − '+N(c)+' = ?',m-c,hint,'ขั้น 1: '+fmt(a)+' − '+fmt(b)+' = '+fmt(m)+'<br>ขั้น 2: '+fmt(m)+' − '+fmt(c)+' = <b>'+fmt(m-c)+'</b>',[m,a-b+c]);
+  }
+}
+function gBossMissing(){
+  const t=R(1,3),hint='ใช้คู่ย้อนกลับของการบวกกับการลบ: ถ้ารู้ผลรวมกับตัวบวกตัวหนึ่ง ให้เอาผลรวมลบตัวที่รู้';
+  if(t===1){const x=R(10000,60000),b=R(1000,99999-x);return qInt(BL+' + '+N(b)+' = '+N(x+b),x,hint,fmt(x+b)+' − '+fmt(b)+' = <b>'+fmt(x)+'</b>',[x+b,x+100])}
+  if(t===2){const b=R(10000,60000),x=R(1000,99999-b);return qInt(N(b)+' + '+BL+' = '+N(x+b),x,hint,fmt(x+b)+' − '+fmt(b)+' = <b>'+fmt(x)+'</b>',[x+b,x+100])}
+  const a=R(10000,99999),c=R(1000,a-1000);
+  return qInt(N(a)+' − '+BL+' = '+N(c),a-c,'ตัวลบ = ตัวตั้ง − ผลลบ',fmt(a)+' − '+fmt(c)+' = <b>'+fmt(a-c)+'</b>',[a+c<=99999?a+c:c,c]);
+}
+function gBossFinal(){return pick([gBossAdd,gBossSub,gBossMulti,gBossMissing,gAddK,gSubK,()=>wSubSub(1),()=>wSubSub(2),()=>wSubAdd(2),gMix5,gW5])()}
+
+const STAGES=[
+  {id:'num',name:'จำนวนนับไม่เกิน 100,000 และ 0',glyph:'123',color:'var(--sky)',levels:[
+    {name:'ค่าประจำหลัก',gen:gValue},{name:'เขียนในรูปกระจาย',gen:gExpand},{name:'เปรียบเทียบจำนวน',gen:gCompare},{name:'เรียงลำดับจำนวน',gen:gOrder},{name:'เลข 0',gen:gZero}]},
+  {id:'addsub',name:'การบวก ลบ',glyph:'+ −',color:'var(--mint)',levels:[
+    {name:'บวกไม่ต้องทด',gen:gAddEasy},{name:'บวกมีการทด',gen:gAddCarry},{name:'ลบมีการกระจาย',gen:gSubBorrow},{name:'บวก ลบ ถึงหลักร้อย',gen:gAddSub45},{name:'หาตัวเลขที่หายไป',gen:gMissing}]},
+  {id:'muldiv',name:'การคูณ หาร',glyph:'× ÷',color:'var(--sun)',levels:[
+    {name:'สูตรคูณแม่ 2-5',gen:gTable(2,5)},{name:'สูตรคูณแม่ 6-9',gen:gTable(6,9)},{name:'สูตรคูณแม่ 10-12',gen:gTable(10,12)},{name:'การหาร',gen:gDiv},{name:'คูณ หาร หาตัวเลขที่หายไป',gen:gMulMiss}]},
+  {id:'mixed',name:'บวก ลบ คูณ หารระคน',glyph:'( )',color:'var(--coral)',levels:[
+    {name:'บวก ลบ ระคน',gen:gMix1},{name:'คูณ บวก ลบ ระคน',gen:gMix2},{name:'หาร บวก ลบ ระคน',gen:gMix3},{name:'มีวงเล็บ',gen:gMix4},{name:'ระคนหลายขั้นตอน',gen:gMix5}]},
+  {id:'word',name:'โจทย์ปัญหา 2 ขั้นตอน',glyph:'1→2',color:'var(--violet)',levels:[
+    {name:'คูณแล้วบวก/ลบ',gen:gW1},{name:'หารแล้วบวก / บวกแล้วหาร',gen:gW2},{name:'บวกแล้วคูณ / หารแล้วคูณ',gen:gW3},{name:'บวกลบหลายครั้ง',gen:gW4},{name:'โจทย์ผสมท้าทาย',gen:gW5}]},
+  {id:'frac',name:'เศษส่วน และการบวก/ลบเศษส่วน',glyph:'½',color:'var(--pink)',levels:[
+    {name:'อ่านเศษส่วนจากรูป',gen:gFrac1},{name:'เปรียบเทียบเศษส่วน',gen:gFrac2},{name:'การบวกเศษส่วน',gen:gFrac3},{name:'การลบเศษส่วน',gen:gFrac4},{name:'โจทย์เศษส่วน',gen:gFrac5}]},
+  {id:'pattern',name:'แบบรูปของจำนวน',glyph:'2 4 6',color:'var(--orange)',levels:[
+    {name:'บวกลบทีละเท่าๆ กัน',gen:gPat1},{name:'หาจำนวนที่หายไป',gen:gPat2},{name:'ผลต่างค่าใหญ่ขึ้น',gen:gPat3},{name:'ผลต่างเพิ่ม และการคูณ',gen:gPat4},{name:'แบบรูปสลับ',gen:gPat5}]},
+  {id:'boss',name:'ด่านบอส: ราชาแห่งท้องทะเล',glyph:'👑',color:'var(--sun)',boss:true,levels:[
+    {name:'บวกจำนวนหลักพัน',gen:gAddK},{name:'ลบจำนวนหลักพัน',gen:gSubK},{name:'บวก ลบ จำนวนหลักหมื่น',gen:()=>pick([gBossAdd,gBossSub])()},{name:'หลายจำนวน / ตัวเลขที่หายไป',gen:()=>pick([gBossMulti,gBossMissing])()},{name:'ศึกสุดท้ายกับราชา',gen:gBossFinal}]}
+];
+if(typeof module!=='undefined')module.exports={STAGES,fmt,evalSteps,R};
+/* ===== บทเรียนสั้นๆ ของแต่ละเลเวล (ตัวอย่างข้างล่างบทเรียนสุ่มตัวเลขใหม่ทุกครั้ง) ===== */
+const F=(n,d)=>'<span class="fr"><i>'+n+'</i><i>'+d+'</i></span>';
+const LESSONS={
+'num0':'จำนวนหลายหลัก แต่ละเลขมี<b>ค่าประจำหลัก</b>ต่างกัน นับจากขวามาซ้าย: <b>หน่วย → สิบ → ร้อย → พัน → หมื่น</b><br>เช่น 52,430 เลข 5 อยู่หลักหมื่น มีค่า 5 × 10,000 = 50,000',
+'num1':'การเขียนจำนวนในรูป<b>กระจาย</b> คือเขียนค่าของแต่ละหลักแล้วบวกกัน<br>เช่น 4,305 = 4,000 + 300 + 5 (หลักสิบเป็น 0 จึงไม่ต้องเขียนค่า)',
+'num2':'เปรียบเทียบจำนวน: ถ้าจำนวนหลักไม่เท่ากัน จำนวนที่หลักมากกว่าจะมากกว่า ถ้าเท่ากัน ให้เทียบจาก<b>หลักซ้ายสุด</b>ไปขวา เจอหลักที่ต่างกันก่อนก็ตัดสินได้เลย<br>&gt; มากกว่า &nbsp; &lt; น้อยกว่า &nbsp; = เท่ากัน',
+'num3':'เรียงลำดับจำนวน: เทียบทีละคู่ จาก<b>น้อยไปมาก</b>หรือมากไปน้อย ลองหาจำนวนที่น้อยที่สุดก่อน แล้วเรียงต่อไปเรื่อยๆ',
+'num4':'เลข <b>0</b> มีกฎพิเศษ: บวกหรือลบด้วย 0 ได้เท่าเดิม, คูณด้วย 0 ได้ 0 เสมอ, 0 หารด้วยจำนวนใดได้ 0 (แต่ห้ามหารด้วย 0)',
+'addsub0':'การบวกแบบตั้งหลัก: เรียงหลักหน่วยให้ตรงกัน แล้ว<b>บวกจากขวาไปซ้าย</b> ชุดนี้ผลบวกแต่ละหลักไม่เกิน 9 จึงยังไม่ต้องทด',
+'addsub1':'ถ้าบวกหลักใดได้เกิน 9 ให้<b>ทด</b>: เขียนเลขหลักหน่วยของผลบวก แล้วทด 1 ไปบวกหลักถัดไป<br>เช่น 8 + 5 = 13 เขียน 3 ทด 1',
+'addsub2':'การลบแบบตั้งหลัก: ถ้าตัวตั้งน้อยกว่าตัวลบ ให้<b>ยืม</b> 1 จากหลักซ้าย (ได้ 10)<br>เช่น 42 − 7: หลักหน่วย 2 ลบ 7 ไม่ได้ ยืม 1 สิบ เป็น 12 − 7 = 5',
+'addsub3':'จำนวนถึงหลักร้อย (ไม่เกิน 999) ใช้วิธีเดิม ตั้งหลักให้ตรงแล้วทำทีละหลักจากขวา ถ้าบวกสามจำนวน ให้บวกทีละสองจำนวน และตรวจคำตอบโดยบวกหรือลบย้อนกลับ',
+'addsub4':'การบวกกับการลบเป็นคู่ย้อนกลับ: ถ้า ? + 5 = 12 ให้ 12 − 5 = 7 และถ้า 12 − ? = 5 ให้ 12 − 5 = 7',
+'muldiv0':'การคูณคือการบวกซ้ำๆ เช่น 3 × 4 = 3 + 3 + 3 + 3 = 12 ท่องสูตรคูณแม่ 2 ถึง 5 ให้คล่อง และคูณสลับที่กันได้ผลเท่าเดิม (3 × 4 = 4 × 3)',
+'muldiv1':'แม่ 6 ถึง 9: ถ้าจำไม่ได้ให้นึกจากแม่ที่จำได้แล้วบวกเพิ่ม เช่น 6 × 7 = 6 × 6 + 6 = 36 + 6 = 42<br>เคล็ดลับแม่ 9: ผลคูณมีเลขหลักสิบบวกหน่วยได้ 9 เช่น 9 × 7 = 63 (6 + 3 = 9)',
+'muldiv2':'แม่ 10 ถึง 12: แม่ 10 ต่อ 0 ท้ายตัวเลข, แม่ 11 = คูณ 10 แล้วบวกอีกหนึ่งชุด (11 × 4 = 40 + 4 = 44), แม่ 12 = คูณ 10 แล้วบวกอีกสองชุด (12 × 4 = 40 + 8 = 48)',
+'muldiv3':'การหารคือการแบ่งเท่าๆ กัน และเป็นคู่ย้อนกลับของการคูณ: ถ้า 6 × 7 = 42 แล้ว 42 ÷ 6 = 7 และ 42 ÷ 7 = 6 โจทย์ชุดนี้หารลงตัวเสมอ',
+'muldiv4':'หาตัวที่หายไปด้วยคู่ย้อนกลับ: ? × 4 = 28 → 28 ÷ 4 = 7<br>28 ÷ ? = 4 → 28 ÷ 4 = 7 &nbsp;&nbsp; ? ÷ 4 = 7 → 7 × 4 = 28',
+'mixed0':'บวก ลบ ระคนที่ไม่มีวงเล็บ ให้ทำ<b>จากซ้ายไปขวา</b> ทีละคู่<br>เช่น 20 − 5 + 3 = 15 + 3 = 18',
+'mixed1':'ถ้ามีทั้งคูณกับบวกลบ ให้<b>คูณก่อน</b> แล้วค่อยบวกหรือลบ<br>เช่น 5 + 3 × 4 = 5 + 12 = 17 (ไม่ใช่ 32)',
+'mixed2':'เช่นเดียวกัน ให้<b>หารก่อน</b>แล้วค่อยบวกหรือลบ<br>เช่น 20 − 12 ÷ 3 = 20 − 4 = 16',
+'mixed3':'ถ้ามี<b>วงเล็บ</b> ให้ทำในวงเล็บก่อนเสมอ<br>เช่น (5 + 3) × 4 = 8 × 4 = 32',
+'mixed4':'ลำดับการคิด: <b>① วงเล็บ ② คูณและหาร ③ บวกและลบ</b> เขียนผลทีละบรรทัด จะไม่พลาด',
+'word0':'โจทย์ปัญหา 2 ขั้นตอน: อ่านโจทย์ → ดูว่าโจทย์ถามอะไร → หาสิ่งที่ต้องรู้ก่อน (ขั้นที่ 1) → นำผลไปหาคำตอบ (ขั้นที่ 2)<br>ชุดนี้ให้<b>คูณก่อน</b> แล้วบวกหรือลบ',
+'word1':'ชุดนี้มีการ<b>หาร</b> (แบ่งเท่าๆ กัน) กับการบวก ดูว่าโจทย์ให้หารก่อนหรือบวกก่อน แล้วทำทีละขั้น',
+'word2':'ชุดนี้ให้<b>บวกก่อนแล้วคูณ</b> หรือ<b>หารก่อนแล้วคูณ</b> ถ้ามี &quot;กลุ่มละ&quot; หรือ &quot;ราคาละ&quot; ให้นึกถึงการคูณ',
+'word3':'ชุดนี้ใช้การบวกและลบหลายครั้ง คำว่า &quot;เหลือ&quot; &quot;ใช้ไป&quot; คือลบ ส่วน &quot;เพิ่ม&quot; &quot;รวม&quot; คือบวก',
+'word4':'ด่านท้าทาย โจทย์ผสมหลายแบบ อ่านช้าๆ แบ่งเป็น 2 ขั้นตอนให้ได้ แล้วตรวจคำตอบว่าสมเหตุสมผล',
+'frac0':'เศษส่วนบอก<b>ส่วนของทั้งหมด</b> ตัวส่วน (ล่าง) คือจำนวนส่วนเท่าๆ กันที่แบ่ง ตัวเศษ (บน) คือจำนวนส่วนที่สนใจ<br>เช่น แบ่ง 4 ส่วน ระบายสี 3 ส่วน เขียนเป็น '+F(3,4),
+'frac1':'เปรียบเทียบเศษส่วน: ตัวส่วนเท่ากัน ตัวเศษมากกว่า ค่ามากกว่า ('+F(5,8)+' &gt; '+F(3,8)+')<br>ตัวเศษเท่ากัน ตัวส่วนน้อยกว่า ค่ามากกว่า เพราะแบ่งน้อยส่วน ชิ้นจึงใหญ่ ('+F(1,3)+' &gt; '+F(1,5)+')',
+'frac2':'บวกเศษส่วนที่ตัวส่วนเท่ากัน: <b>บวกเฉพาะตัวเศษ</b> ตัวส่วนยังเท่าเดิม<br>เช่น '+F(2,7)+' + '+F(3,7)+' = '+F(5,7),
+'frac3':'ลบเศษส่วนที่ตัวส่วนเท่ากัน: <b>ลบเฉพาะตัวเศษ</b> ตัวส่วนยังเท่าเดิม<br>เช่น '+F(6,7)+' − '+F(2,7)+' = '+F(4,7),
+'frac4':'โจทย์เศษส่วน: ทั้งหมดคือ '+F('d','d')+' (เช่น 8 ส่วนจาก 8 ส่วน) กินไปเท่าไรให้บวก เหลือเท่าไรให้ลบ แล้วเขียนเป็นเศษส่วน',
+'pattern0':'แบบรูปของจำนวน คือจำนวนที่เรียงกันอย่างมีกฎ ลองดูว่าจำนวนที่อยู่ติดกัน<b>ต่างกันเท่าไร</b> เพิ่มขึ้นหรือลดลง<br>เช่น 3, 6, 9, 12, ? เพิ่มทีละ 3 จำนวนถัดไปคือ 15',
+'pattern1':'ถ้ามีจำนวนที่หายไปตรงกลาง ให้หาผลต่างจากคู่ที่มองเห็นก่อน แล้วเติมให้ครบ<br>เช่น 5, 9, ?, 17 เพิ่มทีละ 4 จำนวนที่หายไปคือ 13',
+'pattern2':'จำนวนที่ใหญ่ขึ้น ผลต่างอาจเป็น 20, 50, 100, 1,000 วิธีหาเหมือนเดิม คือลบจำนวนที่อยู่ติดกัน แล้วเติมให้ตรงกฎ',
+'pattern3':'บางแบบรูป ผลต่างค่อยๆ เพิ่มขึ้น (เช่น +1, +2, +3, ...) หรือคูณด้วยจำนวนเดิมทุกครั้ง (เช่น 2, 4, 8, 16, ... คูณ 2)',
+'pattern4':'แบบรูปสลับ: ผลต่างสลับกันสองค่า หรือมีสองแบบรูปเรียงสลับกัน ให้แยกดูตำแหน่งคี่และตำแหน่งคู่',
+'boss0':'ด่านบอส! จำนวนหลักพันขึ้นไปอยู่ที่นี่ บวกจำนวนหลักพัน: ตั้งหลักให้ตรงกัน บวกจากหลักหน่วยไปทางซ้าย ถ้าเกิน 9 ให้ทด 1 ไปหลักถัดไป ระวังหลักที่ทดต่อกันหลายหลัก',
+'boss1':'ลบจำนวนหลักพัน: ถ้าตัวตั้งน้อยกว่าตัวลบ ให้ยืมจากหลักซ้าย ระวังหลักที่เป็น 0 ต้องยืมต่อไปอีกหลัก (เช่น 10,000 − 1 ต้องยืมต่อกันหลายหลัก)',
+'boss2':'บวก ลบ จำนวนหลักหมื่น ตั้งหลักให้ตรง ทด/ยืมทีละหลักจากขวา ระวังหลักที่เป็น 0 ต้องยืมต่อหลายหลัก',
+'boss3':'บวก ลบ หลายจำนวน ทำจากซ้ายไปขวาทีละคู่ เขียนผลแต่ละขั้นไว้ และหาตัวเลขที่หายไปโดยใช้คู่ย้อนกลับ: ? + 5,000 = 9,000 ต้องเอา 9,000 − 5,000 และ 9,000 − ? = 4,000 ต้องเอา 9,000 − 4,000',
+'boss4':'ศึกสุดท้ายรวมทุกแบบ: บวก ลบ ระคน โจทย์ปัญหา และตัวเลขที่หายไป ใจเย็นๆ ตั้งหลักให้ตรง และตรวจคำตอบทุกข้อ'
+};
+/* ===== ตรรกะเกม ===== */
+(function(){
+let NEWP=true;try{NEWP=!localStorage.getItem('kmg-progress')&&!localStorage.getItem('kmg-tut')}catch(e){}
+const $=s=>document.querySelector(s);
+const SEC={};['intro','stages','levels','lesson','play','result','fishing','shop','gacha'].forEach(k=>SEC[k]=$('#'+k));
+const PARENT={stages:'intro',levels:'stages',lesson:'levels',play:'levels',result:'levels',fishing:'stages',shop:'stages',gacha:'shop'};
+const QCOUNT=8,COLORS=['var(--sky)','var(--mint)','var(--sun)','var(--pink)'];
+
+/* ความก้าวหน้า (เก็บในเครื่อง ถ้าเก็บไม่ได้ก็เล่นต่อได้) */
+let store={};try{store=JSON.parse(localStorage.getItem('kmg-progress')||'{}')||{}}catch(e){store={}}
+store.food=store.food??3;store.bait=store.bait??5;store.coin=store.coin??0;store.items=store.items||{};['h5050','swap','shield'].forEach(k=>store.items[k]=store.items[k]||0);store.caught=store.caught||{};if(store.rodLv==null)store.rodLv=store.rod?3:0;if(store.lineLv==null)store.lineLv=0;
+const saveStore=()=>{try{localStorage.setItem('kmg-progress',JSON.stringify(store))}catch(e){}};
+const starsOf=(sid,i)=>(store[sid]&&store[sid][i])||0;
+const unlocked=(sid,i)=>i===0||starsOf(sid,i-1)>0;
+
+/* เสียง */
+let soundOn=true;try{soundOn=localStorage.getItem('kmg-sound')!=='0'}catch(e){}
+let ac=null;
+function tone(f1,f2,dur,type,vol){
+  if(!soundOn)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended')ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+    o.type=type||'sine';o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    g.gain.setValueAtTime(vol||.1,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+const sfx={pop:()=>tone(520,160,.12,'sine',.12),good:()=>{tone(660,990,.18,'triangle',.12);setTimeout(()=>tone(990,1320,.22,'triangle',.1),120)},bad:()=>tone(220,120,.3,'sawtooth',.06),star:()=>tone(800,1600,.25,'triangle',.1)};
+function paintSound(){$('#soundBtn').textContent='เสียง: '+(soundOn?'เปิด':'ปิด');const m=document.getElementById('musicBtn');if(m)m.textContent='เพลง: '+(soundOn&&musicOn?'เปิด':'ปิด')}
+
+/* ===== เพลงประกอบ (สร้างเสียงสด เปลี่ยนตามเลเวลและคะแนนต่อเนื่อง) ===== */
+let musicOn=true;try{musicOn=localStorage.getItem('kmg-music')!=='0'}catch(e){}
+const MUS={on:false,int:0,tgt:0,step:0,next:0,timer:0,bpm:84,key:0,master:null,filt:null,lay:{},noise:null,sdAcc:0};
+const MKEYS=[0,2,-3,5,-1,3,7,1];
+const CHORDS=[[0,0,4,7],[9,0,3,7],[5,0,4,7],[7,0,4,7]];
+const PENT=[0,2,4,7,9];
+const mf=m=>440*Math.pow(2,(m-69)/12);
+function musNote(t,m,dur,type,vol,lay,att){
+  const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=mf(m);
+  const a=att||.012;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(MUS.lay[lay]);o.start(t);o.stop(t+dur+.05);
+}
+function musHat(t,vol){
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=MUS.noise;f.type='highpass';f.frequency.value=7000;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.05);s.connect(f);f.connect(g);g.connect(MUS.lay.perc);s.start(t);s.stop(t+.07);
+}
+function musKick(t,vol){
+  const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(42,t+.14);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.18);o.connect(g);g.connect(MUS.lay.perc);o.start(t);o.stop(t+.2);
+}
+function musSched(){
+  if(!MUS.on||!ac)return;
+  const I=MUS.int;
+  while(MUS.next<ac.currentTime+.28){
+    const st=MUS.step,pos=st%16,bar=Math.floor(st/16),ch=CHORDS[bar%4],t=MUS.next;
+    const sd=60/MUS.bpm/4;
+    if(pos===0){
+      MUS.bpm+=(80+MUS.int*15-MUS.bpm)*.5;
+      MUS.key=MUS.keyTgt||0;
+      const root=60+MUS.key+ch[0];
+      for(let k=1;k<4;k++){musNote(t,root-12+ch[k],sd*16,'sine',.05,'pad',.5);musNote(t,root+ch[k]-12+.07,sd*16,'triangle',.025,'pad',.6)}
+    }
+    const root=60+MUS.key+ch[0];
+    /* ระฆังเบาๆ */
+    const dens=[.12,.18,.22,.3][I];
+    if(pos%2===0&&Math.random()<dens){const d=PENT[Math.floor(Math.random()*5)];musNote(t,72+MUS.key+d+(Math.random()<.3?12:0),.9,'sine',.07,'bell',.005)}
+    /* อาร์เพจจิโอ */
+    if(I>=1&&(I>=3?true:pos%2===0)){const seq=[1,2,3,2,1,3,2,3],n=ch[seq[(pos>>(I>=3?0:1))%8]];musNote(t,root+12+n+(pos%8===6?12:0),sd*1.8,'triangle',I>=3?.05:.06,'arp',.008)}
+    /* เบส */
+    if(I>=2&&(pos%4===0||(I>=3&&pos%16===14))){musNote(t,root-24+(pos===14?7:0),sd*3,'sine',.16,'bass',.01);musNote(t,root-12+(pos===14?7:0),sd*2,'triangle',.05,'bass',.01)}
+    /* จังหวะ */
+    if(I>=2&&pos%4===2)musHat(t,I>=3?.16:.11);
+    if(I>=3&&pos%2===1)musHat(t,.06);
+    if(I>=3&&(pos%8===0||pos%8===4))musKick(t,.2);
+    else if(I>=2&&pos%8===0)musKick(t,.14);
+    MUS.next+=sd;MUS.step++;
+  }
+}
+function musLevels(){
+  if(!MUS.on)return;const t=ac.currentTime,I=MUS.int;
+  const L={pad:.9,bell:[.8,.7,.6,.7][I],arp:[0,.8,.9,1][I],bass:[0,0,.9,1][I],perc:[0,0,.7,.9][I]};
+  for(const k in L)MUS.lay[k].gain.setTargetAtTime(L[k],t,.5);
+  MUS.filt.frequency.setTargetAtTime(1600+I*1700,t,.6);
+}
+function musStart(){
+  if(MUS.on||!soundOn||!musicOn)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended')ac.resume();
+    MUS.master=ac.createGain();MUS.master.gain.value=0;MUS.filt=ac.createBiquadFilter();MUS.filt.type='lowpass';MUS.filt.frequency.value=1800;
+    MUS.filt.connect(MUS.master);MUS.master.connect(ac.destination);
+    ['pad','bell','arp','bass','perc'].forEach(k=>{const g=ac.createGain();g.gain.value=0;g.connect(MUS.filt);MUS.lay[k]=g});
+    const nb=ac.createBuffer(1,ac.sampleRate*.2,ac.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;MUS.noise=nb;
+    MUS.on=true;MUS.step=0;MUS.next=ac.currentTime+.15;MUS.bpm=80+MUS.int*15;
+    MUS.master.gain.setTargetAtTime(.1,ac.currentTime,.8);musLevels();
+    clearInterval(MUS.timer);MUS.timer=setInterval(musSched,90);
+  }catch(e){MUS.on=false}
+}
+function musStop(){
+  clearInterval(MUS.timer);if(!MUS.on)return;MUS.on=false;
+  try{MUS.master.gain.setTargetAtTime(0,ac.currentTime,.15);const m=MUS.master,l=MUS.lay;setTimeout(()=>{try{m.disconnect();Object.values(l).forEach(x=>x.disconnect())}catch(e){}},900)}catch(e){}
+}
+function musTarget(){
+  let v=0;
+  if(cur==='play'){
+    const lv=S.level||0,boss=STAGES[S.stage]&&STAGES[S.stage].boss;
+    v=(lv>=4?2:lv>=2?1:0)+(boss?1:0)+(S.streak>=3?1:0)+(S.streak>=6?1:0);
+    MUS.keyTgt=MKEYS[(S.stage||0)%8]+(S.streak>=6?2:0);
+  }else{MUS.keyTgt=0}
+  if(document.documentElement.classList.contains('lite2'))v=Math.min(v,2);
+  return Math.min(3,v);
+}
+setInterval(()=>{
+  if(!MUS.on)return;
+  const t=musTarget();
+  if(t!==MUS.int){const up=t>MUS.int;MUS.int=t;musLevels();if(up&&cur==='play'){try{[0,4,7,12].forEach((n,i)=>setTimeout(()=>tone(mf(72+n),mf(72+n)*1.01,.2,'triangle',.07),i*70));toast('🎵 เพลงเร้าใจขึ้น!',1500)}catch(e){}}}
+},400);
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{if(!MUS.on&&soundOn&&musicOn&&!document.hidden)musStart()},{passive:true}));
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){clearInterval(MUS.timer);try{ac&&ac.suspend()}catch(e){}}
+  else if(MUS.on){try{ac.resume();MUS.next=ac.currentTime+.1;clearInterval(MUS.timer);MUS.timer=setInterval(musSched,90)}catch(e){}}
+});
+
+/* ลูกเล่นหยดน้ำแตก */
+const DCOL=['#52c8f5','#34e3b0','#ffd23f','#ff8fc7','#a98bff','#ffffff'];
+const GLASS_MAX=16;
+function glassDisc(x,y,size,delay,dur,tint){
+  const d=document.createElement('div');d.className='gdisc';
+  d.style.cssText='left:'+x+'px;top:'+y+'px;width:'+size+'px;height:'+size+'px';
+  if(tint)d.style.setProperty('--tint',tint);
+  document.body.appendChild(d);
+  const old=document.querySelectorAll('.gdisc');if(old.length>GLASS_MAX)old[0].remove();
+  d.animate([{transform:'translate(-50%,-50%) scale(.25)',opacity:0},{transform:'translate(-50%,-50%) scale(.9,.8)',opacity:1,offset:.18},{transform:'translate(-50%,-50%) scale(1.18,1.22)',opacity:.85,offset:.5},{transform:'translate(-50%,-50%) scale(1.9)',opacity:0}],
+    {duration:dur,delay:delay,easing:'cubic-bezier(.2,.8,.3,1)',fill:'both'}).onfinish=()=>d.remove();
+}
+function burst(x,y,big){
+  if(reduced)return;
+  if(!big){glassDisc(x,y,54,0,620);return}
+  glassDisc(x,y,70,0,800);glassDisc(x,y,110,90,950,'rgba(120,220,255,.26)');glassDisc(x,y,150,200,1100,'rgba(255,220,120,.22)');
+}
+document.addEventListener('pointerdown',e=>{burst(e.clientX,e.clientY,false);sfx.pop()},{passive:true});
+function burstOn(el,big){if(!el)return;const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,big!==false)}
+
+/* ===== เลนส์กระจก liquid glass: ไหลตามเมาส์/นิ้ว หุ้มปุ่มที่ชี้ กดซ้ายค้างเพื่อซูม ===== */
+(function(){
+  const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  try{ /* ฟิลเตอร์หักเหแสง (เบราว์เซอร์ที่รองรับ backdrop-filter แบบ url จะเห็นการหักเห ที่อื่นยังเป็นกระจกฝ้าใส) */
+    const map="<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><defs><linearGradient id='x' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#f00'/><stop offset='1' stop-color='#000'/></linearGradient><linearGradient id='y' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#0f0'/><stop offset='1' stop-color='#000'/></linearGradient></defs><rect width='200' height='200' fill='#000'/><rect width='200' height='200' fill='url(#x)'/><rect width='200' height='200' fill='url(#y)' style='mix-blend-mode:screen'/></svg>";
+    const holder=document.createElement('div');holder.setAttribute('aria-hidden','true');holder.style.cssText='position:fixed;width:0;height:0;overflow:hidden';
+    holder.innerHTML='<svg width="0" height="0"><filter id="lensRefract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage id="lensMap" preserveAspectRatio="none" x="0" y="0" width="100%" height="100%" result="m"/><feDisplacementMap id="lensDisp" in="SourceGraphic" in2="m" scale="26" xChannelSelector="R" yChannelSelector="G"/></filter></svg>';
+    document.body.appendChild(holder);
+    const href='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(map),fi=holder.querySelector('#lensMap');
+    fi.setAttribute('href',href);fi.setAttributeNS('http://www.w3.org/1999/xlink','href',href);
+  }catch(e){}
+  if(RM)return;
+  const lens=document.createElement('div');lens.className='lens';lens.setAttribute('aria-hidden','true');document.body.appendChild(lens);
+  const disp=document.getElementById('lensDisp'),app=document.querySelector('.app');
+  const SNAP='button:not([disabled]),.fish.hint';
+  const P={x:-200,y:-200,w:54,h:54,r:27,tx:-200,ty:-200,tw:54,th:54,tr:27,vx:0,vy:0,vw:0,vh:0,vr:0,raf:0};
+  const st={on:false,down:false,zoom:false,snap:null,hold:0,hideT:0,sx:0,sy:0,mx:-200,my:-200,suppress:false,snapped:false,until:0,ds:26,type:'mouse'};
+  const setDisp=v=>{if(disp&&st.ds!==v){st.ds=v;disp.setAttribute('scale',v)}};
+  function aim(){
+    const base=st.zoom?150:(st.down?74:54);
+    const el=st.snap;
+    if(el&&el.isConnected){
+      const r=el.getBoundingClientRect();
+      if(r.width>0&&r.width<430&&r.height<300){
+        const br=parseFloat(getComputedStyle(el).borderTopLeftRadius)||0,g=st.down?1.06:1;
+        P.tx=r.left+r.width/2;P.ty=r.top+r.height/2;P.tw=(r.width+10)*g;P.th=(r.height+10)*g;
+        P.tr=Math.min(P.tw/2,P.th/2,br+5);st.snapped=true;setDisp(14);return;
+      }
+    }
+    st.snapped=false;P.tx=st.mx;P.ty=st.my;P.tw=P.th=base;P.tr=base/2;setDisp(st.zoom?64:26);
+  }
+  function step(now){
+    aim();
+    let moving=false;
+    for(const a of ['x','y','w','h','r']){
+      const t=P['t'+a],v=(P['v'+a]+(t-P[a])*.2)*.7;
+      P['v'+a]=v;P[a]+=v;
+      if(Math.abs(t-P[a])>.25||Math.abs(v)>.05)moving=true;
+    }
+    const sp=Math.hypot(P.vx,P.vy),str=st.snapped?0:Math.min(.28,sp/70),ang=st.snapped?0:Math.atan2(P.vy,P.vx);
+    lens.style.width=P.w+'px';lens.style.height=P.h+'px';lens.style.borderRadius=Math.max(0,P.r)+'px';
+    lens.style.transform='translate3d('+(P.x-P.w/2)+'px,'+(P.y-P.h/2)+'px,0) rotate('+ang+'rad) scale('+(1+str)+','+(1-str*.55)+')';
+    P.raf=(moving||now<st.until)?requestAnimationFrame(step):0;
+  }
+  const kick=()=>{st.until=performance.now()+700;if(!P.raf)P.raf=requestAnimationFrame(step)};
+  function show(){
+    clearTimeout(st.hideT);
+    if(!st.on){st.on=true;P.x=P.tx=st.mx;P.y=P.ty=st.my;P.vx=P.vy=0;lens.classList.add('on')}
+  }
+  function hide(){clearTimeout(st.hideT);st.on=false;lens.classList.remove('on','down','zoom')}
+  function onMove(e){
+    st.type=e.pointerType;st.mx=e.clientX;st.my=e.clientY;
+    if(e.pointerType==='touch'&&!st.down)return;
+    st.snap=st.zoom?null:(e.target&&e.target.closest?e.target.closest(SNAP):null);
+    show();kick();
+    if(st.hold&&!st.zoom&&Math.hypot(e.clientX-st.sx,e.clientY-st.sy)>14){clearTimeout(st.hold);st.hold=0}
+  }
+  function startZoom(){
+    st.hold=0;st.zoom=true;st.suppress=true;st.snap=null;lens.classList.add('zoom');
+    const r=app.getBoundingClientRect();
+    app.style.transformOrigin=(st.sx-r.left)+'px '+(st.sy-r.top)+'px';app.style.transform='scale(1.7)';
+    tone(300,620,.35,'sine',.06);kick();
+  }
+  function endPress(){
+    clearTimeout(st.hold);st.hold=0;
+    if(st.zoom){
+      st.zoom=false;lens.classList.remove('zoom');app.style.transform='scale(1)';
+      setTimeout(()=>{if(!st.zoom){app.style.transform='';app.style.transformOrigin=''}},580);
+      tone(620,300,.3,'sine',.05);
+      setTimeout(()=>{st.suppress=false},90);
+    }
+    st.down=false;lens.classList.remove('down');
+    if(st.type==='touch')st.hideT=setTimeout(hide,260);
+    kick();
+  }
+  document.addEventListener('pointermove',onMove,{passive:true});
+  document.addEventListener('pointerdown',e=>{
+    st.type=e.pointerType;st.mx=st.sx=e.clientX;st.my=st.sy=e.clientY;st.down=true;
+    st.snap=e.target&&e.target.closest?e.target.closest(SNAP):null;
+    show();lens.classList.add('down');kick();
+    clearTimeout(st.hold);
+    if((e.button===0||e.pointerType==='touch')&&!(e.target.closest&&e.target.closest('#castBtn,#pond')))st.hold=setTimeout(startZoom,430);
+  },{passive:true});
+  document.addEventListener('pointerup',endPress,{passive:true});
+  document.addEventListener('pointercancel',endPress,{passive:true});
+  document.documentElement.addEventListener('mouseleave',hide);
+  window.addEventListener('blur',()=>{endPress();hide()});
+  document.addEventListener('click',e=>{if(st.suppress){e.stopPropagation();e.preventDefault()}},true);
+  document.addEventListener('contextmenu',e=>{if(st.zoom||st.type==='touch')e.preventDefault()});
+})();
+
+/* ฟองสบู่พื้นหลัง */
+(function(){const b=$('#bubbles');for(let i=0;i<(innerWidth<700?11:20);i++){const e=document.createElement('i'),s=14+Math.random()*58;
+  e.style.cssText='left:'+Math.random()*100+'%;width:'+s+'px;height:'+s+'px;animation-duration:'+(11+Math.random()*16)+'s;animation-delay:-'+Math.random()*20+'s;--sw:'+(Math.random()*80-40)+'px';b.appendChild(e)}})();
+
+/* ฉาก */
+let cur='intro';
+let showTok=0;
+function show(name){
+  const old=cur,same=name===old,prev=SEC[old];
+  if(old==='fishing'&&name!=='fishing')fishReset();
+  cur=name;armIdle();
+  const apply=()=>{
+    for(const k in SEC){SEC[k].hidden=k!==name;SEC[k].classList.remove('out')}
+    const el=SEC[name];el.classList.remove('screen');void el.offsetWidth;el.classList.add('screen');
+    $('#top').hidden=name==='intro';$('#wallet').hidden=name==='intro';paintWallet();
+    window.scrollTo(0,0);
+  };
+  const tok=++showTok;
+  if(!same&&prev&&!prev.hidden&&old!=='intro'&&!reduced){prev.classList.add('out');setTimeout(()=>{if(tok===showTok)apply()},170)}
+  else apply();
+}
+
+/* ---- ฉากเปิด ---- */
+let entering=false;
+function buildTitle(){
+  const t=$('#title');t.className='title';t.innerHTML='';
+  const seg=window.Intl&&Intl.Segmenter?new Intl.Segmenter('th',{granularity:'grapheme'}):null;
+  const split=s=>seg?Array.from(seg.segment(s),x=>x.segment):Array.from(s);
+  let i=0;
+  ['คณิต','เหมือนเล่นเกม'].forEach(line=>{
+    const ln=document.createElement('span');ln.className='ln';
+    split(line).forEach(g=>{const c=document.createElement('span');c.className='ch';c.textContent=g;c.style.setProperty('--i',i++);ln.appendChild(c)});
+    t.appendChild(ln);
+  });
+  const intro=SEC.intro;intro.classList.remove('leaving');
+  entering=false;
+}
+function enterStages(){
+  if(entering||cur!=='intro')return;entering=true;
+  const t=$('#title');
+  t.querySelectorAll('.ch').forEach(c=>{
+    c.style.setProperty('--dx',(Math.random()*900-450)+'px');c.style.setProperty('--dy',(-200-Math.random()*500)+'px');c.style.setProperty('--r',(Math.random()*160-80)+'deg');
+  });
+  SEC.intro.classList.add('leaving');t.classList.add('scatter');
+  sfx.good();
+  setTimeout(()=>{renderStages();show('stages')},1050);
+}
+window.addEventListener('wheel',e=>{if(cur==='intro'&&e.deltaY>2)enterStages()},{passive:true});
+let ty=null;
+window.addEventListener('touchstart',e=>{ty=e.touches[0].clientY},{passive:true});
+window.addEventListener('touchmove',e=>{if(cur==='intro'&&ty!==null&&Math.abs(e.touches[0].clientY-ty)>28)enterStages()},{passive:true});
+window.addEventListener('keydown',e=>{if(cur==='intro'&&['Enter',' ','ArrowDown','PageDown'].includes(e.key)){e.preventDefault();enterStages()}});
+$('#startBtn').addEventListener('click',enterStages);
+
+/* ---- เลือกด่าน ---- */
+let S={streak:0,stage:0,level:0,qs:[],qi:0,score:0,answered:false,buf:'',nbuf:'',dbuf:'',slot:'n'};
+const BOSS_NEED=20;
+function totalStars(){let n=0;STAGES.forEach(st=>{if(!st.boss)st.levels.forEach((_,j)=>n+=starsOf(st.id,j))});return n}
+const stageLocked=i=>!!STAGES[i].boss&&totalStars()<BOSS_NEED;
+function renderStages(){
+  renderBook();
+  const tot=totalStars();
+  $('#stageGrid').innerHTML=STAGES.map((st,i)=>{
+    const got=st.levels.reduce((a,_,j)=>a+starsOf(st.id,j),0),lock=stageLocked(i);
+    if(st.boss)return '<button class="stage boss rise'+(lock?' locked':'')+'" style="--i:'+i+';--c:'+st.color+'" data-act="stage" data-i="'+i+'">'+
+      '<span class="orb" style="--c:var(--sun)">'+(lock?'🔒':st.glyph)+'</span><div><h3>'+st.name+'</h3><small>'+(lock?'สะสมดาวครบ '+BOSS_NEED+' ดวงเพื่อปลดล็อก (ตอนนี้ '+tot+')':'ดาว '+got+' / '+st.levels.length*3+' · ได้อาหารปลาข้อละ 2')+'</small></div></button>';
+    return '<button class="stage rise" style="--i:'+i+';--c:'+st.color+'" data-act="stage" data-i="'+i+'">'+
+      '<span class="orb" style="--i:'+i+';--c:'+st.color+'">'+st.glyph+'</span><h3>'+st.name+'</h3><small>ดาว '+got+' / '+st.levels.length*3+'</small></button>';
+  }).join('');
+}
+
+/* ---- ตัวชี้วัด สสวท. (หลักสูตรแกนกลาง คณิตศาสตร์ ป.3 ฉบับปรับปรุง 2560) สรุปถ้อยคำให้อ่านง่าย ---- */
+const IND={
+ num:[['ค 1.1 ป.3/1','อ่านและเขียนตัวเลขฮินดูอารบิก ตัวเลขไทย และตัวหนังสือแสดงจำนวนนับไม่เกิน 100,000 และ 0'],['ค 1.1 ป.3/2','เปรียบเทียบและเรียงลำดับจำนวนนับไม่เกิน 100,000']],
+ addsub:[['ค 1.1 ป.3/5','หาค่าตัวไม่ทราบค่าในประโยคสัญลักษณ์แสดงการบวกและการลบ'],['สาระ','การบวก การลบ จำนวนนับ (ในด่านนี้ไม่เกิน 999 เลขหลักพันขึ้นไปอยู่ในด่านบอส)']],
+ muldiv:[['ค 1.1 ป.3/6','หาค่าตัวไม่ทราบค่าในประโยคสัญลักษณ์แสดงการคูณ'],['ค 1.1 ป.3/7','หาค่าตัวไม่ทราบค่าในประโยคสัญลักษณ์แสดงการหาร'],['สาระ','สูตรคูณและการหาร (ตัวคูณไม่เกิน 12)']],
+ mixed:[['ค 1.1 ป.3/8','หาผลลัพธ์ของการบวก ลบ คูณ หารระคน ของจำนวนนับ และ 0']],
+ word:[['ค 1.1 ป.3/9','แสดงวิธีหาคำตอบของโจทย์ปัญหา 2 ขั้นตอน']],
+ frac:[['ค 1.1 ป.3/3','อ่านและเขียนเศษส่วนแสดงปริมาณของสิ่งต่างๆ'],['ค 1.1 ป.3/4','เปรียบเทียบเศษส่วนที่ตัวเศษเท่ากัน'],['ค 1.1 ป.3/10','บวก ลบเศษส่วนที่ตัวส่วนเท่ากัน'],['ค 1.1 ป.3/11','แก้โจทย์ปัญหาเศษส่วนที่ตัวส่วนเท่ากัน']],
+ pattern:[['ค 1.2 ป.3/1','หาตัวไม่ทราบค่าในแบบรูปของจำนวนที่เพิ่มขึ้นหรือลดลงทีละเท่าๆ กัน']],
+ boss:[['ค 1.1 ป.3/1','จำนวนนับ ตัวเลขหลักพันถึงหลักหมื่น'],['ค 1.1 ป.3/5','หาค่าตัวไม่ทราบค่าในประโยคสัญลักษณ์การบวกและลบ'],['ค 1.1 ป.3/8','บวก ลบระคนหลายจำนวน'],['ค 1.1 ป.3/9','โจทย์ปัญหา 2 ขั้นตอน (จำนวนใหญ่ขึ้น)']]
+};
+function indHtml(st){
+  const a=IND[st.id];if(!a)return '';
+  return '<details class="indbox rise" open><summary>ตัวชี้วัดของด่านนี้ (สสวท.)</summary><ul>'+a.map(x=>'<li><b>'+x[0]+'</b> '+x[1]+'</li>').join('')+'</ul><small>ที่มา: หลักสูตรแกนกลางการศึกษาขั้นพื้นฐาน กลุ่มสาระคณิตศาสตร์ ป.3 (สสวท.) สรุปถ้อยคำให้อ่านง่าย</small></details>';
+}
+function renderLevels(){
+  const st=STAGES[S.stage];
+  $('#lvTitle').textContent=st.name;$('#lvSub').textContent='เรียนรู้ก่อน แล้วค่อยเล่น ได้อย่างน้อย 1 ดาวเพื่อปลดล็อกเลเวลถัดไป';
+  $('#lvList').innerHTML=indHtml(st)+st.levels.map((L,i)=>{
+    const s=starsOf(st.id,i),ok=unlocked(st.id,i);
+    return '<div class="lv rise'+(ok?'':' locked')+'" style="--i:'+i+'"><span class="orb" style="--c:'+st.color+'">'+(i+1)+'</span>'+
+      '<div class="info"><b>'+L.name+'</b><span class="st">'+'★'.repeat(s)+'<s>'+'★'.repeat(3-s)+'</s></span></div>'+
+      '<div class="acts">'+(ok?'<button class="bub" style="--c:'+st.color+'" data-act="learn" data-i="'+i+'">เรียน</button>'+
+        '<button class="bub" style="--c:var(--sun)" data-act="play" data-i="'+i+'">เล่น</button>':'<span class="pill">ล็อก</span>')+'</div></div>';
+  }).join('');
+}
+
+/* ---- บทเรียน ---- */
+function renderLesson(){
+  const st=STAGES[S.stage],L=st.levels[S.level];
+  const q=L.gen();
+  $('#lessonCard').innerHTML='<h2>เลเวล '+(S.level+1)+' : '+L.name+'</h2><div class="body">'+(LESSONS[st.id+S.level]||'')+'</div>'+
+    '<div class="ex"><h3>ลองดูตัวอย่าง (สุ่มใหม่ทุกครั้ง)</h3><div class="qtext">'+q.text+'</div><div class="sol">'+
+    '<small>วิธีคิด</small><br>'+q.sol+'</div></div>'+
+    '<div class="go" style="gap:12px;flex-wrap:wrap"><button class="ghost" data-act="newex">ดูตัวอย่างอื่น</button>'+
+    '<button class="bub" style="--c:var(--mint)" data-act="practice">ลองฝึกก่อน (ไม่นับดาว)</button>'+
+    '<button class="bub big" style="--c:var(--sun)" data-act="startplay">เริ่มเล่น</button></div>';
+}
+
+/* ---- เล่น ---- */
+function makeQs(L){
+  const qs=[],seen=new Set();let g=0;
+  while(qs.length<QCOUNT&&g++<300){const q=L.gen();if(seen.has(q.text))continue;seen.add(q.text);qs.push(q)}
+  while(qs.length<QCOUNT)qs.push(L.gen());
+  const start=Math.random()<.5?0:1;
+  qs.forEach((q,i)=>{q.mode=q.kind==='pick'?'choice':((i+start)%2===0?'choice':'type')});
+  return qs;
+}
+function startPlay(){
+  const L=STAGES[S.stage].levels[S.level];
+  S.practice=false;S.qs=makeQs(L);S.qi=0;S.score=0;S.streak=0;S.foodGain=0;show('play');renderQ();
+}
+const QN=()=>S.practice?3:QCOUNT;
+function startPractice(){
+  const L=STAGES[S.stage].levels[S.level];
+  S.practice=true;S.qs=makeQs(L).slice(0,3);
+  if(typeof TUT!=='undefined'&&TUT.on&&S.qs[0].choices)S.qs[0].mode='choice';
+  S.qi=0;S.score=0;S.streak=0;S.foodGain=0;show('play');renderQ();
+}
+function showPractice(){
+  $('#resultCard').innerHTML='<h2>ฝึกเสร็จแล้ว!</h2><div>ลองแล้วถูก <b class="num">'+S.score+'</b> จาก 3 ข้อ (การฝึกไม่นับดาวและไม่ใช้อาหารปลา)</div><div class="btns"><button class="bub" style="--c:var(--sun)" data-act="startplay">เริ่มเล่นจริง</button><button class="bub" style="--c:var(--mint)" data-act="practice">ฝึกอีกรอบ</button><button class="bub" style="--c:var(--sky)" data-act="tolevels">กลับไปเลือกเลเวล</button></div>';
+  show('result');if(S.score===3)confetti(30);
+}
+function padHtml(){
+  const k=['7','8','9','4','5','6','1','2','3','del','0','ok'];
+  return '<div class="pad">'+k.map(x=>'<button class="bub '+(x==='ok'?'ok':x==='del'?'del':'n')+'" data-k="'+x+'" aria-label="'+(x==='ok'?'ตกลง':x==='del'?'ลบ':x)+'">'+(x==='ok'?'ตกลง':x==='del'?'ลบ':x)+'</button>').join('')+'</div>';
+}
+function renderQ(){
+  const q=S.qs[S.qi];S.answered=false;S.hl=0;S.feeding=false;S.buf='';S.nbuf='';S.dbuf='';S.slot='n';
+  armIdle();paintStreak();$('#qno').textContent=(S.practice?'ฝึก ข้อ ':'ข้อ ')+(S.qi+1)+' / '+QN();$('#scoreP').textContent='ถูก '+S.score;
+  $('#progBar').style.width=(S.qi/QN()*100)+'%';
+  let h='<div class="qcard"><div class="qtype">'+(q.mode==='choice'?'เลือกคำตอบที่ถูกต้อง':'พิมพ์คำตอบ')+'</div><div class="qtext">'+q.text+'</div></div>';
+  if(q.mode==='choice'){
+    h+='<div class="choices">'+q.choices.map((c,i)=>'<button class="bub choice" style="--i:'+i+';--c:'+COLORS[i%4]+'" data-ch="'+i+'">'+c+'</button>').join('')+'</div>';
+  }else if(q.kind==='frac'){
+    h+='<div class="frentry"><button class="slot act" data-slot="n" id="slotN"></button><hr><button class="slot" data-slot="d" id="slotD"></button><small>แตะที่ช่อง ตัวเศษ (บน) หรือ ตัวส่วน (ล่าง) แล้วพิมพ์ตัวเลข</small></div>'+padHtml();
+  }else{
+    h+='<div class="entry"><div class="ansbox ph" id="ansBox">พิมพ์คำตอบ</div></div>'+padHtml();
+  }
+  h+=S.practice?'<div class="hintbox" style="margin-top:12px"><b>โหมดฝึก:</b> ลองตอบได้เลย ไม่มีนับดาว<br><small>วิธีคิด:</small> '+q.hint+'</div><div id="hintArea"></div><div id="fbArea"></div>':toolsHtml(q);
+  $('#qArea').innerHTML=h;
+}
+function paintEntry(){
+  const q=S.qs[S.qi];
+  if(q.kind==='frac'){
+    $('#slotN').textContent=S.nbuf;$('#slotD').textContent=S.dbuf;
+    $('#slotN').classList.toggle('act',S.slot==='n');$('#slotD').classList.toggle('act',S.slot==='d');
+  }else{
+    const b=$('#ansBox');if(!b)return;
+    b.textContent=S.buf?Number(S.buf).toLocaleString('en-US'):'พิมพ์คำตอบ';b.classList.toggle('ph',!S.buf);
+  }
+}
+function press(k){
+  if(S.answered)return;
+  const q=S.qs[S.qi];if(!q||q.mode!=='type')return;
+  if(k==='ok'){submitTyped();return}
+  const frac=q.kind==='frac',key=frac?(S.slot==='n'?'nbuf':'dbuf'):'buf',max=frac?2:6;
+  if(k==='del'){S[key]=S[key].slice(0,-1)}
+  else if(/^\d$/.test(k)&&S[key].length<max){S[key]=S[key]==='0'?k:S[key]+k;
+    if(frac&&S.slot==='n'&&S.nbuf.length>=2)S.slot='d'}
+  paintEntry();
+}
+function submitTyped(){
+  const q=S.qs[S.qi];let ok;
+  if(q.kind==='frac'){
+    if(!S.nbuf||!S.dbuf){wiggle($('.frentry'));return}
+    ok=+S.nbuf===q.an&&+S.dbuf===q.ad;
+  }else{
+    if(!S.buf){wiggle($('#ansBox'));return}
+    ok=+S.buf===q.ans;
+  }
+  finishQ(ok,null);
+}
+
+function fishCheer(streak){
+  if(reduced)return;
+  document.querySelectorAll('.dance.cheer').forEach(e=>e.remove());
+  const host=document.createElement('div');host.className='dance cheer';document.body.appendChild(host);
+  const n=streak>=6?3:streak>=3?2:1,sz=innerWidth<500?74:96,say=['เก่งมาก!','ถูกต้อง!','เยี่ยมเลย!','สุดยอด!','ใช่เลย!','ว้าว!'],left=Math.random()<.5;
+  for(let i=0;i<n;i++){
+    const c=FISHC[Math.floor(Math.random()*FISHC.length)],d=document.createElement('div');d.className='dancer';
+    const x=left?3+i*15:97-i*15-sz/innerWidth*100;
+    d.style.cssText='left:'+x+'%;width:'+sz+'px;height:'+sz+'px;--d:'+(i*90)+'ms;--t:'+(.45+Math.random()*.2)+'s;--nx:'+(Math.random()*50-25)+'px';
+    d.innerHTML='<div class="dbody" style="height:'+(sz*.58)+'px">'+fishSvg(c[0],c[1])+'</div><span class="note">'+(i%2?'♪':'♫')+'</span>'+(i===0?'<span class="cheerbub">'+say[Math.floor(Math.random()*say.length)]+(streak>=3?' x'+streak:'')+'</span>':'');
+    host.appendChild(d);
+    d.animate([{transform:'translateY(170%) scale(.4)'},{transform:'translateY(-14%) scale(1.12)',offset:.7},{transform:'translateY(0) scale(1)'}],{duration:520,delay:i*110,easing:'cubic-bezier(.2,1.4,.4,1)',fill:'both'});
+    d.animate([{transform:'translateY(0) scale(1)'},{transform:'translateY(175%) scale(.5)'}],{duration:420,delay:1550+i*80,easing:'ease-in',fill:'forwards'});
+  }
+  setTimeout(()=>host.remove(),2400);
+}
+function wiggle(el){if(el)el.animate([{transform:'translateX(0)'},{transform:'translateX(-9px)'},{transform:'translateX(9px)'},{transform:'translateX(0)'}],{duration:260})}
+function finishQ(ok,btn){
+  S.answered=true;const q=S.qs[S.qi];
+  if(ok){S.score++;S.streak++;sfx.good();burstOn(btn||$('.ansbox')||$('.frentry')||$('.qcard'),true);fishCheer(S.streak);
+    const fg=S.practice?0:(STAGES[S.stage].boss?2:1);store.food+=fg;S.foodGain+=fg;saveStore();paintWallet();
+    if(fg){const qc=($('.qcard')||document.body).getBoundingClientRect();floatText('+'+fg+' อาหารปลา',qc.left+qc.width/2,qc.top+qc.height/2)}
+  }else{
+    if(!S.practice&&S.streak>=2&&store.items.shield>0){store.items.shield--;saveStore();toast('โล่เต่าทะเลปกป้องคะแนนต่อเนื่องไว้ให้!',3200)}else S.streak=0;
+    sfx.bad()
+  }
+  document.querySelectorAll('.pad button,.slot').forEach(b=>b.disabled=true);
+  if(q.mode==='choice'){
+    document.querySelectorAll('.choice').forEach((b,i)=>{
+      b.disabled=true;
+      if(i===q.correct)b.classList.add('ok');else if(b===btn)b.classList.add('bad');else b.classList.add('dim');
+    });
+  }else{
+    const box=$('#ansBox');if(box)box.style.borderColor=ok?'var(--mint)':'var(--coral)';
+  }
+  const last=S.qi>=QN()-1;
+  $('#hintArea').innerHTML='';
+  $('#fbArea').innerHTML='<div class="fb '+(ok?'good':'wrong')+'"><div class="fbtop"><span class="mascot '+(ok?'cheer':'oops')+'">'+fishSvg('#ffd23f','#ff9f43')+'</span><h3>'+(ok?pickWord(['เก่งมาก!','ถูกต้อง!','สุดยอด!','ยอดเยี่ยม!']):pickWord(['เกือบแล้ว ลองดูวิธีคิดนะ','ไม่เป็นไร มาดูวิธีทำกัน']))+'</h3></div>'+
+    '<div class="sol">'+q.sol+'</div><div class="next"><button class="bub" style="--c:var(--sun)" data-act="next">'+(last?(S.practice?'จบการฝึก':'ดูผลคะแนน'):'ข้อต่อไป')+'</button></div></div>';
+  $('#scoreP').textContent='ถูก '+S.score;
+  $('#progBar').style.width=((S.qi+1)/QN()*100)+'%';
+  paintStreak();
+  if(ok&&!S.practice&&[3,5,8].includes(S.streak)){confetti(50);toast('ถูกต่อเนื่อง '+S.streak+' ข้อ! เก่งสุดๆ ไปเลย',3200)}
+  const fb=$('#fbArea');if(fb&&fb.scrollIntoView)fb.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+const pickWord=a=>a[Math.floor(Math.random()*a.length)];
+function answerChoice(btn){
+  if(S.answered)return;
+  finishQ(+btn.dataset.ch===S.qs[S.qi].correct,btn);
+}
+function next(){
+  S.qi++;
+  if(S.qi>=QN()){if(S.practice)showPractice();else showResult()}else renderQ();
+}
+function showResult(){
+  const st=STAGES[S.stage],stars=S.score>=8?3:S.score>=6?2:S.score>=4?1:0;
+  const baitGain=unlimitedBait()?0:stars*2,bossCoin=st.boss?stars*20:0;store.bait+=baitGain;store.coin+=bossCoin;saveStore();paintWallet();
+  const rw='<div class="rewards">'+(S.foodGain?'<span class="pill"><i class="pellet"></i>อาหารปลา +'+S.foodGain+'</span>':'')+(baitGain?'<span class="pill"><i class="bait"></i>เหยื่อ +'+baitGain+'</span>':'')+(bossCoin?'<span class="pill"><i class="coin"></i>เหรียญ +'+bossCoin+'</span>':'')+'</div>';
+  store[st.id]=store[st.id]||[];
+  if(stars>(store[st.id][S.level]||0)){store[st.id][S.level]=stars;saveStore()}
+  const hasNext=S.level<st.levels.length-1,pass=stars>0,perfect=S.score===QCOUNT,stk=perfect?awardSticker():null;
+  const title=stars===3?'สุดยอดนักคณิต!':stars===2?'เก่งมาก!':stars===1?'ผ่านแล้ว!':'ลองอีกครั้งนะ';
+  const msg=pass?(hasNext?'ปลดล็อกเลเวลถัดไปแล้ว':'จบด่านนี้แล้ว เก่งมาก!'):'ต้องตอบถูกอย่างน้อย 4 ข้อ ถึงจะผ่าน ลองอ่านบทเรียนอีกรอบแล้วเล่นใหม่';
+  $('#resultCard').innerHTML='<h2>'+title+'</h2><div>ตอบถูก <b class="num">'+S.score+'</b> จาก '+QCOUNT+' ข้อ</div>'+
+    '<div class="stars">'+[0,1,2].map(i=>'<span class="'+(i<stars?'on':'')+'" style="--i:'+i+'">★</span>').join('')+'</div>'+(stk?stkHtml(stk):'')+'<p>'+msg+'</p>'+rw+
+    '<div class="btns"><button class="bub" style="--c:var(--sky)" data-act="again">เล่นอีกครั้ง (โจทย์ใหม่)</button>'+
+    (pass&&hasNext?'<button class="bub" style="--c:var(--sun)" data-act="nextlv">เลเวลถัดไป</button>':'')+
+    '<button class="bub" style="--c:var(--mint)" data-act="tolevels">กลับไปเลือกเลเวล</button><button class="bub" style="--c:var(--violet)" data-act="gofish">ไปตกปลา</button></div>';
+  show('result');
+  if(perfect)perfectShow();else if(stars>=2)setTimeout(()=>confetti(50),450);
+  if(stars>0){setTimeout(()=>{sfx.star();for(let i=0;i<stars+1;i++)setTimeout(()=>burst(innerWidth*(.2+.6*Math.random()),innerHeight*(.2+.3*Math.random()),true),i*220)},300)}
+}
+
+/* ===== ปลาว่ายน้ำ คำใบ้ เคล็ดลับ คอนเฟตติ ===== */
+const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function fishSvg(c1,c2){return '<svg viewBox="0 0 120 70" width="100%" height="100%" aria-hidden="true"><path d="M20 35 L1 12 Q10 35 1 58Z" fill="'+c2+'"/><ellipse cx="64" cy="35" rx="48" ry="26" fill="'+c1+'"/><ellipse cx="62" cy="48" rx="30" ry="8" fill="rgba(255,255,255,.3)"/><path d="M50 11 Q66 -4 86 11Z" fill="'+c2+'"/><path d="M58 52 Q66 66 78 52Z" fill="'+c2+'"/><circle cx="94" cy="30" r="8" fill="#fff"/><circle cx="96" cy="30" r="4" fill="#04182e"/><circle cx="97.5" cy="28.5" r="1.4" fill="#fff"/><path d="M104 42 Q110 44 114 40" stroke="#04182e" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>'}
+const FISHC=[['#ff6f61','#ffd23f'],['#52c8f5','#a98bff'],['#34e3b0','#52c8f5'],['#ff8fc7','#ffd23f'],['#a98bff','#ff8fc7'],['#ff9f43','#ff6f61']];
+const FP=[];let fpRaf=0,fpLast=0;
+const PTR={x:-999,y:-999,vx:0,vy:0,t:0,down:false};
+addEventListener('pointermove',e=>{const n=performance.now(),dt=Math.max(8,n-PTR.t);PTR.vx=(e.clientX-PTR.x)/dt*16;PTR.vy=(e.clientY-PTR.y)/dt*16;if(PTR.t===0||n-PTR.t>300){PTR.vx=0;PTR.vy=0}PTR.x=e.clientX;PTR.y=e.clientY;PTR.t=n},{passive:true});
+addEventListener('pointerdown',e=>{PTR.x=e.clientX;PTR.y=e.clientY;PTR.t=performance.now();PTR.vx=PTR.vy=0;PTR.down=true;
+  for(const f of FP){const dx=f.x+f.w/2-e.clientX,dy=f.y+f.h/2-e.clientY,d=Math.hypot(dx,dy)||1;
+    if(d<f.w*.9+60){const k=1-d/(f.w*.9+60);f.vx+=dx/d*(6+9*k);f.vy+=dy/d*(6+9*k)-2}}},{passive:true});
+addEventListener('pointerup',()=>{PTR.down=false},{passive:true});
+addEventListener('pointercancel',()=>{PTR.down=false},{passive:true});
+function fpTick(now){
+  fpRaf=0;if(!FP.length)return;
+  const dt=Math.min(2.2,(now-(fpLast||now))/16.67);fpLast=now;
+  const W=innerWidth,H=innerHeight,active=now-PTR.t<160;
+  for(let i=FP.length-1;i>=0;i--){
+    const f=FP[i];
+    f.vx+=(f.dir*f.speed-f.vx)*.018*dt;
+    f.vy+=((f.baseY-f.y)*.0016-f.vy*.02)*dt;
+    const cx=f.x+f.w/2,cy=f.y+f.h/2;
+    if(active||PTR.down){
+      const dx=cx-PTR.x,dy=cy-PTR.y,d=Math.hypot(dx,dy)||1,R=f.w*.75+70;
+      if(d<R){const k=1-d/R;
+        f.vx+=(dx/d*1.1+PTR.vx*.12)*k*dt;f.vy+=(dy/d*1.1+PTR.vy*.12)*k*dt;
+        if(f.vx*f.dir<-1)f.face=Math.sign(f.vx)}
+    }
+    const sp=Math.hypot(f.vx,f.vy);if(sp>24){f.vx*=24/sp;f.vy*=24/sp}
+    f.x+=f.vx*dt;f.y+=f.vy*dt;
+    if(f.y<20){f.y=20;f.vy=Math.abs(f.vy)*.6}
+    if(f.y>H-f.h-20){f.y=H-f.h-20;f.vy=-Math.abs(f.vy)*.6}
+    f.baseY+=(f.y-f.baseY)*.002*dt;
+    const want=f.vx>.4?1:f.vx<-.4?-1:f.face;f.face=want;f.fl+=(want-f.fl)*Math.min(1,.25*dt);
+    const rot=Math.max(-28,Math.min(28,f.vy*3))*(f.fl<0?-1:1);
+    f.el.style.transform='translate3d('+f.x.toFixed(1)+'px,'+(f.y-f.top0).toFixed(1)+'px,0)';
+    f.flip.style.transform='scaleX('+f.fl.toFixed(2)+') rotate('+rot.toFixed(1)+'deg)';
+    if(f.x<-f.w*3||f.x>W+f.w*3){f.el.remove();FP.splice(i,1)}
+  }
+  if(FP.length)fpRaf=requestAnimationFrame(fpTick);
+}
+function spawnPhys(o,layer){
+  const w=o.size,dir=Math.random()<.5?-1:1,el=document.createElement('div');
+  el.className='fish amb';el.style.width=w+'px';el.style.height=(w*.58)+'px';el.style.top='0px';
+  el.innerHTML='<div class="bob"><div class="flip">'+fishSvg(o.c1,o.c2)+'</div></div>';
+  const flip=el.querySelector('.flip');layer.appendChild(el);
+  const x=dir>0?-w*1.4:innerWidth+w*.4,f={el,flip,w,h:w*.58,x,y:o.top,top0:0,baseY:o.top,vx:dir*(1.4+Math.random()*.8),vy:0,dir,face:dir,fl:dir,speed:.55+Math.random()*.55};
+  if(o.delay)el.style.visibility='hidden';
+  const go=()=>{el.style.visibility='';FP.push(f);if(!fpRaf){fpLast=0;fpRaf=requestAnimationFrame(fpTick)}};
+  o.delay?setTimeout(go,o.delay):go();
+  return el;
+}
+function spawnFish(o){
+  const layer=$(o.hint?'#fishFront':'#fishBack');if(!layer)return null;
+  if(!o.hint)return spawnPhys(o,layer);
+  const w=o.size,rtl=Math.random()<.5,el=document.createElement('div');
+  el.className='fish'+(o.hint?' hint':' amb');
+  el.style.width=w+'px';el.style.height=(w*.58)+'px';el.style.top=o.top+'px';
+  el.innerHTML='<div class="bob"><div class="flip" style="transform:scaleX('+(rtl?-1:1)+')">'+fishSvg(o.c1,o.c2)+'</div>'+(o.hint?'<span class="lab">แตะฉัน!</span>':'')+'</div>';
+  layer.appendChild(el);
+  const W=innerWidth,from=rtl?W+w:-w*1.5,to=rtl?-w*1.5:W+w;
+  const anim=el.animate([{transform:'translateX('+from+'px)'},{transform:'translateX('+to+'px)'}],{duration:o.dur,easing:'linear',delay:o.delay||0,fill:'backwards'});
+  anim.onfinish=()=>el.remove();
+  if(o.hint){
+    el.addEventListener('pointerdown',()=>{
+      if(el.dataset.done)return;el.dataset.done=1;anim.pause();
+      const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,true);sfx.star();
+      el.querySelector('.bob').animate([{transform:'scale(1)',opacity:1},{transform:'scale(1.9) rotate(18deg)',opacity:0}],{duration:380,fill:'forwards',easing:'ease-out'});
+      setTimeout(()=>el.remove(),420);
+      if(o.onTap)o.onTap();
+    });
+  }
+  return el;
+}
+function ambientFish(){
+  if(document.hidden||reduced||document.querySelectorAll('#fishBack .fish').length>=(cur==='play'||document.documentElement.classList.contains('lite')?3:6))return;
+  const c=FISHC[Math.floor(Math.random()*FISHC.length)],top=Math.round(innerHeight*(.08+Math.random()*.8)),n=Math.random()<.25?3:1,size=34+Math.random()*50;
+  for(let i=0;i<n;i++)spawnFish({c1:c[0],c2:c[1],size:size*(1-i*.12),top:top+i*26*(i%2?1:-1),dur:11000+Math.random()*7000,delay:i*450});
+}
+setInterval(ambientFish,4200);setTimeout(ambientFish,600);setTimeout(ambientFish,1400);
+
+/* ปลาทองคำใบ้: โผล่เมื่อค้างอยู่หน้าเดิมนาน */
+const TIPS={
+  all:['เก่งเลขได้ด้วยการฝึกทุกวัน วันละนิดก็พอ','อ่านโจทย์ช้าๆ อ่านสองรอบ แล้วค่อยลงมือทำ','ตรวจคำตอบด้วยการคิดย้อนกลับ เช่น บวกแล้วลองลบกลับ'],
+  num:['นับหลักจากขวา: หน่วย สิบ ร้อย พัน หมื่น','เปรียบเทียบจำนวน ให้ดูจำนวนหลักก่อน แล้วเทียบจากหลักซ้ายสุด'],
+  addsub:['ตั้งหลักให้ตรงกันก่อนบวกลบทุกครั้ง','บวกเกิน 9 ให้ทด ลบไม่พอให้ยืมจากหลักซ้าย'],
+  muldiv:['การหารคือการคูณย้อนกลับ ถ้า 6 × 7 = 42 แล้ว 42 ÷ 7 = 6','ท่องสูตรคูณแม่ 12 ได้ ก็ท่องแม่อื่นได้ง่ายขึ้น'],
+  mixed:['ลำดับการคิด: วงเล็บ → คูณ/หาร → บวก/ลบ','เขียนผลทีละบรรทัด จะไม่พลาด'],
+  word:['ขีดเส้นใต้สิ่งที่โจทย์ถาม แล้วแบ่งเป็น 2 ขั้นตอน','คำว่า "กลุ่มละ" "ราคาละ" มักใช้การคูณ'],
+  frac:['ตัวส่วนเท่ากัน บวกลบเฉพาะตัวเศษ','ตัวส่วนคือจำนวนส่วนทั้งหมด ตัวเศษคือส่วนที่สนใจ'],
+  pattern:['หาผลต่างของจำนวนที่อยู่ติดกัน แล้วดูว่าซ้ำกันหรือเพิ่มขึ้น','ถ้าแบบรูปสลับกัน ให้แยกดูตำแหน่งคี่กับตำแหน่งคู่']
+};
+let idleT=null,toastT=null;
+function armIdle(){clearTimeout(idleT);if(cur==='intro')return;idleT=setTimeout(idleFish,cur==='play'?10000:8000)}
+['pointerdown','keydown','wheel','touchstart'].forEach(ev=>addEventListener(ev,armIdle,{passive:true}));
+function toast(msg,ms){
+  const t=$('#toast');t.hidden=false;t.classList.remove('hide');t.innerHTML=msg;t.style.animation='none';void t.offsetWidth;t.style.animation='';
+  clearTimeout(toastT);toastT=setTimeout(()=>{t.classList.add('hide');setTimeout(()=>{t.hidden=true},320)},ms||5500);
+}
+function idleFish(){
+  if(document.hidden||cur==='intro'){armIdle();return}
+  if(cur==='play'&&S.answered){armIdle();return}
+  const size=innerWidth<500?92:110,top=Math.round(innerHeight*(.3+Math.random()*.3));
+  const tap=cur==='play'?playHintTap:()=>{
+    const st=STAGES[S.stage],pool=TIPS.all.concat((cur==='stages'||!st)?[]:(TIPS[st.id]||[]));
+    toast('<b style="color:var(--sun)">เคล็ดลับจากปลาทอง</b><br>'+pool[Math.floor(Math.random()*pool.length)]);
+  };
+  if(reduced){const el=spawnFish({hint:true,c1:'#ffd23f',c2:'#ff9f43',size,top,dur:9000,onTap:tap});if(el)el.getAnimations().forEach(a=>a.cancel()),el.style.transform='translateX('+(innerWidth/2-size/2)+'px)';}
+  else spawnFish({hint:true,c1:'#ffd23f',c2:'#ff9f43',size,top,dur:innerWidth<500?9500:11000,onTap:tap});
+  clearTimeout(idleT);idleT=setTimeout(idleFish,17000);
+}
+function confetti(n){
+  if(reduced)return;
+  const cols=['#52c8f5','#34e3b0','#ffd23f','#ff8fc7','#a98bff','#ff6f61'];
+  for(let i=0;i<n;i++){
+    const d=document.createElement('div');d.className='conf';
+    const w=6+Math.random()*7;d.style.width=w+'px';d.style.height=(w*1.6)+'px';d.style.background=cols[i%cols.length];
+    document.body.appendChild(d);
+    const x=Math.random()*innerWidth,drift=Math.random()*160-80,rot=Math.random()*720-360;
+    d.animate([{transform:'translate('+x+'px,0) rotate(0)',opacity:1},{transform:'translate('+(x+drift)+'px,'+(innerHeight+60)+'px) rotate('+rot+'deg)',opacity:.9}],
+      {duration:1800+Math.random()*1800,delay:Math.random()*350,easing:'cubic-bezier(.3,.2,.5,1)',fill:'backwards'}).onfinish=()=>d.remove();
+  }
+}
+function paintStreak(){
+  const p=$('#streakP');if(!p)return;
+  if(S.streak>=2){p.hidden=false;p.textContent='ต่อเนื่อง x'+S.streak;p.classList.remove('pulse');void p.offsetWidth;p.classList.add('pulse')}else p.hidden=true;
+}
+(function(){const g=document.createElement('div');g.className='glints';g.setAttribute('aria-hidden','true');
+  for(let i=0;i<9;i++){const s=document.createElement('span');s.textContent='✦';s.style.cssText='left:'+(6+Math.random()*88)+'%;top:'+(8+Math.random()*80)+'%;font-size:'+(14+Math.random()*22)+'px;animation-delay:'+(Math.random()*3)+'s';g.appendChild(s)}
+  SEC.intro.appendChild(g)})();
+
+/* ===== ฉลองถูกครบ 8 ข้อ: พลุ ปลาเต้น สติกเกอร์ผูกกับด่าน ===== */
+const STK=[
+  {id:'octo',e:'🐙',n:'ปลาหมึกยักษ์',st:'num'},
+  {id:'turtle',e:'🐢',n:'เต่าทะเล',st:'addsub'},
+  {id:'crab',e:'🦀',n:'ปูแดง',st:'muldiv'},
+  {id:'squid',e:'🦑',n:'หมึกกล้วย',st:'mixed'},
+  {id:'clown',e:'🐠',n:'ปลาการ์ตูน',st:'word',fish:true},
+  {id:'puffer',e:'🐡',n:'ปลาปักเป้า',st:'frac',fish:true},
+  {id:'shark',e:'🦈',n:'ฉลามน้อย',st:'pattern',fish:true},
+  {id:'lobster',e:'🦞',n:'กุ้งมังกร',st:'boss',lv:0},
+  {id:'seal',e:'🦭',n:'แมวน้ำ',st:'boss',lv:1},
+  {id:'shrimp',e:'🦐',n:'กุ้งน้อย',st:'boss',lv:2},
+  {id:'dolphin',e:'🐬',n:'โลมา',st:'boss',lv:3,fish:true},
+  {id:'whale',e:'🐳',n:'วาฬสีฟ้า',st:'boss',lv:4,fish:true}
+];
+if(!store.stk2){
+  const legacy=['🐠','🐬','🐙','🐢','🦀','🐳','🦈','🐡','🦑','🦞','🦭','🦐'];
+  store.stk2=(store.stk||[]).map(i=>{const s=STK.find(x=>x.e===legacy[i]);return s&&s.id}).filter(Boolean);saveStore();
+}
+const stkOwn=()=>store.stk2||[];
+const unlimitedBait=()=>STK.some(s=>s.fish&&stkOwn().includes(s.id));
+function stkHow(s){const st=STAGES.find(x=>x.id===s.st);return 'ถูกครบ 8 ข้อ ใน'+(st.boss?'':'ด่าน')+st.name+(s.lv!==undefined?' เลเวล '+(s.lv+1)+' ('+st.levels[s.lv].name+')':' (เลเวลไหนก็ได้)')}
+function awardSticker(){
+  const st=STAGES[S.stage],s=STK.find(x=>x.st===st.id&&(x.lv===undefined||x.lv===S.level));
+  if(!s)return null;
+  const had=stkOwn().includes(s.id);
+  if(!had){store.stk2=stkOwn().concat([s.id]);saveStore();paintWallet()}
+  return {s,isNew:!had};
+}
+const stkHtml=a=>'<div class="sticker"><span class="semo">'+a.s.e+'</span><b>'+(a.isNew?'ได้สติกเกอร์ใหม่! ':'สติกเกอร์ ')+a.s.n+'</b>'+(a.isNew&&a.s.fish?'<span class="pill">ปลดล็อกเหยื่อไม่มีวันหมด!</span>':'')+'</div>';
+function renderBook(){
+  const own=stkOwn(),b=$('#stickerBook');if(!b)return;
+  b.innerHTML='<div class="bk">สมุดสติกเกอร์ '+own.length+' / '+STK.length+' · แตะดูว่าได้จากด่านไหน</div>'+
+    STK.map((s,i)=>'<button class="s'+(own.includes(s.id)?' on':'')+(s.fish?' fishy':'')+'" style="--i:'+i+'" data-stk="'+i+'" aria-label="'+s.n+'"><span class="se">'+s.e+'</span></button>').join('')+
+    '<div class="stkinfo" id="stkInfo">แตะสติกเกอร์เพื่อดูวิธีได้ · ได้สติกเกอร์ที่มีกรอบสีฟ้า (ปลา) 1 ชิ้น เหยื่อตกปลาจะไม่มีวันหมด</div>';
+}
+function showStkInfo(i){
+  const s=STK[i],has=stkOwn().includes(s.id),el=$('#stkInfo');
+  el.innerHTML='<span class="se2">'+(has?s.e:'❔')+'</span><div><b>'+s.n+(s.fish?' <span class="tag2">ปลา</span>':'')+'</b><br>'+(has?'<span class="got">ได้แล้ว</span> · ':'ยังไม่ได้ · ')+'ได้จาก: '+stkHow(s)+(s.fish?'<br><small>ได้สติกเกอร์ปลา = เหยื่อตกปลาไม่มีวันหมด</small>':'')+'</div>';
+  el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');
+}
+
+let fwCv=null,fwCtx=null,fwP=[],fwR=[],fwRun=false,fwEnd=0,fwLast=0;
+function fwLaunch(){
+  fwR.push({x:innerWidth*(.15+.7*Math.random()),y:innerHeight+10,vx:(Math.random()-.5)*1.1,ty:innerHeight*(.14+.34*Math.random()),hue:Math.floor(Math.random()*360)});
+  tone(300,900,.35,'sine',.05);
+}
+function fwExplode(r){
+  const ring=Math.random()<.4,n=ring?40:56+Math.floor(Math.random()*22),h2=(r.hue+60+Math.random()*80)%360;
+  for(let i=0;i<n;i++){
+    const a=Math.PI*2*i/n+Math.random()*.15,sp=ring?4.2:1.2+Math.random()*5.2;
+    fwP.push({x:r.x,y:r.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,decay:.0075+Math.random()*.008,hue:i%3===0?h2:r.hue});
+  }
+  tone(160,50,.45,'sawtooth',.05);
+}
+function fwLoop(t){
+  const dt=Math.min(40,t-fwLast)/16.67;fwLast=t;
+  const c=fwCtx,W=innerWidth,H=innerHeight;
+  c.globalCompositeOperation='destination-out';c.fillStyle='rgba(0,0,0,.2)';c.fillRect(0,0,W,H);
+  c.globalCompositeOperation='lighter';
+  for(let i=fwR.length-1;i>=0;i--){
+    const r=fwR[i];r.y-=(8+H*.004)*dt;r.x+=r.vx*dt;
+    c.fillStyle='hsl('+r.hue+',100%,75%)';c.beginPath();c.arc(r.x,r.y,2.4,0,6.3);c.fill();
+    if(r.y<=r.ty){fwExplode(r);fwR.splice(i,1)}
+  }
+  for(let i=fwP.length-1;i>=0;i--){
+    const p=fwP[i];p.vx*=Math.pow(.985,dt);p.vy=p.vy*Math.pow(.985,dt)+.055*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=p.decay*dt;
+    if(p.life<=0){fwP.splice(i,1);continue}
+    c.fillStyle='hsla('+p.hue+',100%,'+(55+p.life*20)+'%,'+p.life+')';c.beginPath();c.arc(p.x,p.y,1+2.2*p.life,0,6.3);c.fill();
+  }
+  if(t>fwEnd&&!fwP.length&&!fwR.length){fwRun=false;if(fwCv){fwCv.remove();fwCv=null}return}
+  requestAnimationFrame(fwLoop);
+}
+function fireworks(ms){
+  if(reduced)return;
+  if(!fwCv){fwCv=document.createElement('canvas');fwCv.className='fwcv';document.body.appendChild(fwCv);fwCtx=fwCv.getContext('2d')}
+  const dpr=Math.min(2,devicePixelRatio||1);fwCv.width=Math.round(innerWidth*dpr);fwCv.height=Math.round(innerHeight*dpr);fwCtx.setTransform(dpr,0,0,dpr,0,0);
+  fwEnd=performance.now()+ms;
+  if(!fwRun){fwRun=true;fwLast=performance.now();requestAnimationFrame(fwLoop)}
+  for(let i=0;i<10;i++)setTimeout(fwLaunch,i*420+Math.random()*180);
+}
+function danceFish(){
+  if(reduced)return;
+  const host=document.createElement('div');host.className='dance';document.body.appendChild(host);
+  const n=innerWidth<500?5:7,sz=innerWidth<500?66:88,dancers=[];
+  for(let i=0;i<n;i++){
+    const c=FISHC[i%FISHC.length],d=document.createElement('div');d.className='dancer';
+    d.style.cssText='left:calc('+(4+i*(88/(n-1)))+'% - 0px);width:'+sz+'px;height:'+sz+'px;--d:'+(i*110)+'ms;--t:'+(.55+Math.random()*.3)+'s;--nx:'+(Math.random()*60-30)+'px';
+    d.innerHTML='<div class="dbody" style="height:'+(sz*.58)+'px">'+fishSvg(c[0],c[1])+'</div><span class="note">'+(i%2?'♪':'♫')+'</span>';
+    host.appendChild(d);dancers.push(d);
+    d.animate([{transform:'translateY(160%) scale(.5)'},{transform:'translateY(0) scale(1)'}],{duration:650,delay:i*130,easing:'cubic-bezier(.2,1.6,.4,1)',fill:'both'});
+  }
+  setTimeout(()=>{dancers.forEach((d,i)=>d.animate([{transform:'translateY(0) scale(1)'},{transform:'translateY(170%) scale(.6)'}],{duration:500,delay:i*80,easing:'ease-in',fill:'forwards'}));setTimeout(()=>host.remove(),1300)},7000);
+}
+function perfectShow(){
+  const b=document.createElement('div');b.className='banner';b.textContent='ยอดเยี่ยม! ถูกครบทุกข้อ';document.body.appendChild(b);setTimeout(()=>b.remove(),4100);
+  [523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,f*1.01,.28,'triangle',.1),i*130));
+  fireworks(5200);setTimeout(danceFish,500);setTimeout(()=>confetti(110),300);
+}
+
+/* ===== กระเป๋า อาหารปลา ให้อาหาร ตกปลา ร้านค้า ===== */
+let prevW=null;
+function paintWallet(){
+  const w=$('#wallet');if(!w)return;
+  const v=[store.food,store.bait,store.coin],unl=unlimitedBait(),L=[['pellet','อาหารปลา',store.food],['bait','เหยื่อ',unl?'∞':store.bait],['coin','เหรียญ',store.coin]];
+  w.innerHTML=L.map((l,i)=>'<span class="pill'+(prevW&&v[i]>prevW[i]?' bump':'')+'"><i class="'+l[0]+'"></i>'+l[1]+' <b>'+l[2]+'</b></span>').join('');
+  prevW=v;
+}
+function floatText(txt,x,y,col){
+  const d=document.createElement('div');d.className='floatplus';d.textContent=txt;d.style.left=x+'px';d.style.top=y+'px';d.style.color=col||'var(--sun)';document.body.appendChild(d);
+  d.animate([{transform:'translate(-50%,0) scale(.6)',opacity:0},{transform:'translate(-50%,-26px) scale(1.15)',opacity:1,offset:.25},{transform:'translate(-50%,-80px) scale(1)',opacity:0}],{duration:1300,easing:'ease-out'}).onfinish=()=>d.remove();
+}
+function toolsHtml(q){
+  const it=store.items;
+  let h='<div class="tools"><button class="ghost" data-act="hint">ให้อาหารปลา ขอคำใบ้ (<i class="pellet"></i> 1)</button>';
+  if(q.mode==='choice'&&it.h5050>0)h+='<button class="ghost" data-act="use5050">ปลาตัดช้อย x'+it.h5050+'</button>';
+  if(it.swap>0)h+='<button class="ghost" data-act="swap">สลับโจทย์ x'+it.swap+'</button>';
+  return h+'</div><div id="hintArea"></div><div id="fbArea"></div>';
+}
+/* ให้อาหารปลา: เม็ดอาหารตก ปลาว่ายมากิน แล้วได้คำใบ้ */
+function feedFx(cb){
+  if(reduced){cb();return}
+  const tx=innerWidth/2,ty=Math.round(innerHeight*.42);
+  for(let i=0;i<8;i++){
+    const p=document.createElement('i');p.className='pellet fall';document.body.appendChild(p);
+    const x=tx+(Math.random()*140-70);
+    p.animate([{transform:'translate('+x+'px,-10px)',opacity:1},{transform:'translate('+(x+Math.random()*30-15)+'px,'+ty+'px)',opacity:1,offset:.7},{transform:'translate('+x+'px,'+(ty+26)+'px) scale(.2)',opacity:0}],{duration:1000+Math.random()*300,delay:i*70,easing:'ease-in',fill:'backwards'}).onfinish=()=>p.remove();
+  }
+  const layer=$('#fishFront'),size=96,el=document.createElement('div');
+  el.className='fish';el.style.cssText='width:'+size+'px;height:'+(size*.58)+'px;top:'+(ty-10)+'px';
+  el.innerHTML='<div class="bob"><div class="flip">'+fishSvg('#ffd23f','#ff9f43')+'</div></div>';layer.appendChild(el);
+  const a=el.animate([{transform:'translateX(-130px)'},{transform:'translateX('+(tx-size/2)+'px)',offset:.45},{transform:'translateX('+(tx-size/2+10)+'px)',offset:.7},{transform:'translateX('+(innerWidth+130)+'px)'}],{duration:1900,easing:'ease-in-out'});
+  a.onfinish=()=>el.remove();
+  setTimeout(()=>{burst(tx,ty,true);sfx.good()},900);
+  setTimeout(cb,1050);
+}
+function giveHint(free){
+  if(cur!=='play'||S.answered||S.feeding)return;
+  const q=S.qs[S.qi],ha=$('#hintArea'),lv=S.hl||0;
+  if(lv>=2){toast('ใช้คำใบ้ครบ 2 ระดับแล้ว ลองคิดตามคำใบ้ดูนะ');return}
+  if(lv===1&&q.mode==='choice'&&document.querySelectorAll('.choice:not(.dim)').length<=2){toast('เหลือแค่ 2 ตัวเลือกแล้ว ลองเลือกดูเลย!');return}
+  const reveal=()=>{
+    S.feeding=false;
+    if(S.answered||S.qs[S.qi]!==q)return;
+    if(lv===0){ha.insertAdjacentHTML('beforeend','<div class="hintbox"><b>คำใบ้จากปลา</b><br>'+q.hint+'</div>')}
+    else if(q.mode==='choice'){
+      const wrong=[...document.querySelectorAll('.choice:not(.dim)')].filter(b=>+b.dataset.ch!==q.correct),b=wrong[Math.floor(Math.random()*wrong.length)];
+      if(b){b.classList.add('dim');b.disabled=true}
+      ha.insertAdjacentHTML('beforeend','<div class="hintbox">ปลาตัดตัวเลือกที่ผิดออกให้ 1 ข้อ</div>');
+    }else if(q.kind==='frac'){ha.insertAdjacentHTML('beforeend','<div class="hintbox">ตัวส่วนคือ <b class="num">'+q.ad+'</b></div>')}
+    else{const s=String(q.ans);ha.insertAdjacentHTML('beforeend','<div class="hintbox">คำตอบมี <b class="num">'+s.length+'</b> หลัก และหลักหน่วยคือ <b class="num">'+s[s.length-1]+'</b></div>')}
+    S.hl=lv+1;
+  };
+  if(free){reveal();return}
+  if(store.food<1){toast('ยังไม่มีอาหารปลา<br>ตอบข้อที่ถูกเพื่อรับอาหาร หรือซื้อในร้านค้า');return}
+  store.food--;saveStore();paintWallet();
+  S.feeding=true;feedFx(reveal);
+}
+const playHintTap=()=>giveHint(true);
+function use5050(){
+  if(S.answered||store.items.h5050<1)return;
+  const q=S.qs[S.qi];if(q.mode!=='choice')return;
+  const wrong=[...document.querySelectorAll('.choice:not(.dim)')].filter(b=>+b.dataset.ch!==q.correct);
+  if(wrong.length<2){toast('เหลือตัวเลือกน้อยแล้ว');return}
+  wrong.sort(()=>Math.random()-.5).slice(0,2).forEach(b=>{b.classList.add('dim');b.disabled=true});
+  store.items.h5050--;saveStore();sfx.good();
+  const btn=document.querySelector('[data-act="use5050"]');
+  if(btn){if(store.items.h5050>0)btn.textContent='ปลาตัดช้อย x'+store.items.h5050;else btn.remove()}
+}
+function swapQ(){
+  if(S.answered||store.items.swap<1)return;
+  const L=STAGES[S.stage].levels[S.level],seen=new Set(S.qs.map(x=>x.text));
+  let q,g=0;do{q=L.gen()}while(seen.has(q.text)&&g++<30);
+  q.mode=q.kind==='pick'?'choice':S.qs[S.qi].mode;S.qs[S.qi]=q;
+  store.items.swap--;saveStore();renderQ();toast('สลับโจทย์ข้อใหม่ให้แล้ว',2200);
+}
+
+/* ===== ตกปลา (กดค้างเหวี่ยงเบ็ด ยิ่งนานยิ่งลึก · สายลึกเจอปลาหายาก) ===== */
+const FISHES=[
+ {n:'ปลาซิว',e:'🐟',c:5,w:44,taps:5,pull:2,sc:.7,d:0},
+ {n:'ปลาการ์ตูน',e:'🐠',c:10,w:26,taps:8,pull:3,sc:.85,d:0},
+ {n:'ปลาปักเป้า',e:'🐡',c:20,w:14,taps:11,pull:4,sc:1,d:0},
+ {n:'หมึกกล้วย',e:'🦑',c:35,w:8,taps:14,pull:5,sc:1.2,d:10},
+ {n:'โลมา',e:'🐬',c:60,w:5,taps:18,pull:7,sc:1.5,d:25},
+ {n:'ฉลามน้อย',e:'🦈',c:100,w:2.5,taps:22,pull:9,sc:1.8,d:25},
+ {n:'วาฬสีฟ้า',e:'🐳',c:150,w:.5,taps:26,pull:11,sc:2.2,d:50},
+ {n:'เต่าทะเล',e:'🐢',c:45,w:20,taps:12,pull:4,sc:1.1,d:10},
+ {n:'กุ้งมังกร',e:'🦞',c:55,w:14,taps:13,pull:5,sc:1,d:10},
+ {n:'แมวน้ำ',e:'🦭',c:80,w:10,taps:18,pull:7,sc:1.4,d:25},
+ {n:'หมึกยักษ์',e:'🐙',c:130,w:7,taps:24,pull:9,sc:1.8,d:50},
+ {n:'วาฬหลังค่อม',e:'🐋',c:200,w:4,taps:30,pull:12,sc:2.2,d:100},
+ {n:'มังกรทะเล',e:'🐉',c:350,w:2,taps:34,pull:14,sc:2.2,d:100},
+ {n:'เงือกน้อย',e:'🧜',c:500,w:.6,taps:40,pull:16,sc:1.9,d:150}
+];
+const ZONES=[{d:0,n:'ผิวน้ำ'},{d:10,n:'น้ำตื้น'},{d:25,n:'น้ำกลาง'},{d:50,n:'น้ำลึก'},{d:100,n:'ทะเลลึก'},{d:150,n:'ก้นมหาสมุทร'}];
+const ROD=[{n:'เบ็ดไม้ไผ่',pull:1,gain:1,bite:1600,p:0},{n:'เบ็ดไฟเบอร์',pull:.9,gain:1.1,bite:1800,p:80},{n:'เบ็ดเงิน',pull:.8,gain:1.25,bite:2000,p:160},{n:'เบ็ดทองคำ',pull:.7,gain:1.4,bite:2300,p:300},{n:'เบ็ดมังกรทะเล',pull:.6,gain:1.6,bite:2600,p:500}];
+const LINE=[{n:'สายเอ็นเส้นเล็ก',m:10,p:0},{n:'สายเอ็นถัก',m:25,p:70},{n:'สายไนลอนแข็ง',m:50,p:150},{n:'สายเหล็กกล้า',m:100,p:280},{n:'สายไทเทเนียม',m:200,p:450}];
+const zoneAt=d=>ZONES.filter(z=>z.d<=d).pop();
+const maxDepth=()=>LINE[store.lineLv].m;
+/* ตัวเล็กได้เหรียญครึ่งเดียว ตัวใหญ่ได้เพิ่ม 50% (ตัวใหญ่ต้องกดมากขึ้น) */
+const SIZES=[{t:'ตัวเล็ก',m:.5,tm:.7,vs:.8,w:25},{t:'',m:1,tm:1,vs:1,w:55},{t:'ตัวใหญ่',m:1.5,tm:1.3,vs:1.25,w:20}];
+const F={st:'idle',timers:[],raf:0,tw:0,fish:null,size:null,prog:0,last:0,gain:5,pull:3,nextSurge:0,surgeUntil:0,tapCount:0,hintText:'',auto:false,dm:5,hy:150,hook:100,vb:{y:0,h:360},pw:0,cs:0};
+const byId=id=>document.getElementById(id);
+function pickFish(dm){
+  const zs=zoneAt(dm).d;
+  const pool=FISHES.filter(f=>f.d<=dm).map(f=>({f,w:f.w*(f.d===zs?3:(zs-f.d>=40?.2:.6))}));
+  let r=Math.random()*pool.reduce((a,x)=>a+x.w,0);for(const x of pool){r-=x.w;if(r<=0)return x.f}return pool[0].f;
+}
+/* กล้อง: หน้าตกปลาขยายและเลื่อนลงตามสายเบ็ด */
+function setView(y,h){F.vb.y=y;F.vb.h=h;const p=byId('pond');p.querySelector('svg').setAttribute('viewBox','0 '+y.toFixed(1)+' 640 '+h.toFixed(1));p.style.aspectRatio='640/'+h.toFixed(1)}
+function setHook(y){F.hook=y;const on=y>101;const lb=byId('lineB'),hk=byId('hook');lb.setAttribute('height',Math.max(0,y-100).toFixed(1));hk.setAttribute('cy',(y+2).toFixed(1));lb.style.opacity=on?.75:0;hk.style.opacity=on?1:0}
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const depthOf=y=>Math.max(0,Math.round((y-130)/4.5));
+const viewFor=dm=>{const h=360+120*Math.min(1,dm/100),hy=130+dm*4.5;return{h,y:Math.max(0,Math.min(1300-h,hy-h*.6))}};
+function hudDepth(){const d=F.hook>101?depthOf(F.hook):0;byId('depthHud').innerHTML='🌊 <b>'+d+'</b> ม. · '+zoneAt(d).n}
+function hudIdle(){byId('depthHud').innerHTML='🎣 สายยาว <b>'+maxDepth()+'</b> ม. · '+LINE[store.lineLv].n}
+function tweenView(toHook,toY,toH,ms,done){
+  cancelAnimationFrame(F.tw);
+  const h0=F.hook,y0=F.vb.y,H0=F.vb.h,t0=performance.now();
+  if(reduced||ms<=0){setHook(toHook);setView(toY,toH);hudDepth();done&&done();return}
+  const step=t=>{const k=Math.min(1,(t-t0)/ms),e=ease(k);setHook(h0+(toHook-h0)*e);setView(y0+(toY-y0)*e,H0+(toH-H0)*e);hudDepth();if(k<1)F.tw=requestAnimationFrame(step);else done&&done()};
+  F.tw=requestAnimationFrame(step);
+}
+function fishReset(){
+  F.timers.forEach(clearTimeout);F.timers=[];cancelAnimationFrame(F.raf);cancelAnimationFrame(F.tw);F.st='idle';F.fish=null;
+  ['bobOuter','bobInner','lineA','shadowfish','bang','rig','ring0','ring1','under','pond'].forEach(id=>{const e=byId(id);if(e)e.getAnimations().forEach(a=>a.cancel())});
+  const sh=byId('shadowfish');if(sh)sh.style.opacity='0';
+  const fxg=byId('fx');if(fxg)fxg.textContent='';
+  const pd=byId('pond');if(pd){pd.classList.remove('wait','bitepulse');setHook(100);setView(0,360);hudIdle()}
+  const rg=byId('rig');if(rg)rg.style.transform='';
+  const bw=byId('bangw');if(bw)bw.style.transform='';
+  const pw=byId('power');if(pw)pw.hidden=true;
+  const cb=byId('catchbar');if(cb){cb.hidden=true;cb.classList.remove('surge')}
+  const b=byId('castBtn');if(b){b.disabled=false;b.textContent='เหวี่ยงเบ็ด (กดค้าง)';b.style.setProperty('--c','var(--sky)')}
+}
+const setFishMsg=h=>{byId('fishMsg').innerHTML=h};
+const NS='http://www.w3.org/2000/svg',QF=()=>document.documentElement.classList.contains('lite')?.5:1;
+function fxEl(tag,at){const g=byId('fx');if(!g)return null;const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);g.appendChild(e);return e}
+function fxRipple(x,y,delay,r){const e=fxEl('ellipse',{cx:x,cy:y,rx:r||12,ry:(r||12)*.28,fill:'none',stroke:'#e8f8ff','stroke-width':2});if(!e)return;e.style.transformOrigin=x+'px '+y+'px';e.style.opacity=0;e.animate([{transform:'scale(.3)',opacity:.9},{transform:'scale(3.2)',opacity:0}],{duration:950,delay:delay||0,easing:'ease-out',fill:'both'}).onfinish=()=>e.remove()}
+function fxSplash(x,y,n,pow){n=Math.round(n*QF());for(let i=0;i<n;i++){const e=fxEl('circle',{cx:x,cy:y,r:(1.4+Math.random()*2.6).toFixed(1),fill:'#d8f3ff'});if(!e)return;const dx=(Math.random()-.5)*70*pow,hh=24+Math.random()*44*pow;e.animate([{transform:'translate(0,0)',opacity:1},{transform:'translate('+dx*.6+'px,'+(-hh)+'px)',opacity:1,offset:.45},{transform:'translate('+dx+'px,8px)',opacity:0}],{duration:560+Math.random()*260,easing:'ease-out'}).onfinish=()=>e.remove()}}
+function fxBubbles(x,y,n){n=Math.round(n*QF());for(let i=0;i<n;i++){const e=fxEl('circle',{cx:x+(Math.random()-.5)*16,cy:y+8,r:(1.5+Math.random()*2).toFixed(1),fill:'none',stroke:'#e8f8ff','stroke-width':1});if(!e)return;e.animate([{transform:'translate(0,0)',opacity:.9},{transform:'translate('+((Math.random()-.5)*10)+'px,'+(-22-Math.random()*28)+'px)',opacity:0}],{duration:900+Math.random()*700,delay:i*90,easing:'ease-out',fill:'both'}).onfinish=()=>e.remove()}}
+function pondShake(a){const p=byId('pond');if(p&&!reduced)p.animate([{transform:'translate(0,0)'},{transform:'translate('+a+'px,'+(-a*.6)+'px)'},{transform:'translate('+(-a)+'px,'+(a*.4)+'px)'},{transform:'translate(0,0)'}],{duration:300,easing:'ease-out'})}
+function coinFly(x,y,n){
+  const t=document.querySelector('#wallet .pill:nth-child(3)');if(!t||reduced)return;
+  const r=t.getBoundingClientRect(),dx=r.left+r.width/2-11,dy=r.top+r.height/2-11;n=Math.max(1,Math.round(n*QF()));
+  for(let i=0;i<n;i++){
+    const c=document.createElement('i');c.className='fcoin';document.body.appendChild(c);
+    const ox=x-11+(Math.random()-.5)*50,oy=y-11,mx=ox+(Math.random()-.5)*160,my=oy-70-Math.random()*70;
+    c.animate([{transform:'translate('+ox+'px,'+oy+'px) scale(.3)',opacity:0},{transform:'translate('+mx+'px,'+my+'px) scale(1.15)',opacity:1,offset:.38},{transform:'translate('+dx+'px,'+dy+'px) scale(.55)',opacity:.95}],{duration:950+i*60,delay:i*70,easing:'cubic-bezier(.4,.1,.3,1)',fill:'both'}).onfinish=()=>{c.remove();if(i%2===0)tone(1100+i*40,1500,.07,'triangle',.05)};
+  }
+}
+function fxPulse(x,y,col){const e=fxEl('circle',{cx:x,cy:y,r:4,fill:'none',stroke:col||'#ffd23f','stroke-width':3});if(!e)return;e.style.transformOrigin=x+'px '+y+'px';e.animate([{transform:'scale(.5)',opacity:1},{transform:'scale(7)',opacity:0}],{duration:650,easing:'ease-out'}).onfinish=()=>e.remove()}
+function waitFx(){
+  if(F.st!=='wait')return;
+  fxRipple(330,100,0,10);fxBubbles(330,F.hy,2);
+  if(Math.random()<.35&&!reduced){byId('bobInner').animate([{transform:'translateY(0)'},{transform:'translateY(9px)'},{transform:'translateY(1px)'},{transform:'translateY(6px)'},{transform:'translateY(0)'}],{duration:620,easing:'ease-in-out'});fxRipple(330,100,80,16);fxPulse(330,F.hy,'#bfeaff')}
+  F.timers.push(setTimeout(waitFx,1000+Math.random()*800));
+}
+const paintAuto=()=>{const b=byId('autoBtn');if(b)b.textContent='โหมดชิว (ตกต่อเนื่องอัตโนมัติ): '+(F.auto?'เปิด':'ปิด')};
+function updateFishSub(){byId('fishSub').innerHTML=(unlimitedBait()?'เหยื่อไม่มีวันหมดแล้ว':'เหยื่อที่มี <b class="num">'+store.bait+'</b> อัน · เหวี่ยง 1 ครั้งใช้ 1 อัน')+'<br><small>'+ROD[store.rodLv].n+' · '+LINE[store.lineLv].n+' (ลึกสุด '+maxDepth()+' ม.) · กดค้างปุ่มเหวี่ยงให้นานเพื่อเหวี่ยงลึก · อัปเกรดที่ร้านค้า</small>'}
+function renderFishTable(){
+  const m=maxDepth();let h='<div class="fth">ปลาแต่ละเขตความลึก (ตัวเล็กได้ครึ่งเดียว ตัวใหญ่ได้เพิ่ม 50%)</div>';
+  ZONES.forEach((z,zi)=>{
+    const lock=z.d>m,nx=ZONES[zi+1];
+    h+='<div class="fth" style="font-size:.95rem;opacity:'+(lock?.6:1)+'">เขต'+z.n+' · '+z.d+(nx?'–'+nx.d:'+')+' ม.'+(lock?' 🔒 ต้องใช้สายยาว '+z.d+' ม.ขึ้นไป':'')+'</div>';
+    FISHES.forEach((f,i)=>{if(f.d!==z.d)return;
+      h+='<div class="frow" style="opacity:'+(lock?.45:1)+'"><span class="fe">'+(lock?'❓':f.e)+'</span><span>'+(lock?'???':f.n)+'<small>'+(lock?'ยังไม่ปลดล็อก':'ต้องกดราว '+f.taps+' ครั้ง')+'</small></span><span class="pill"><i class="coin"></i>'+(lock?'?':f.c)+'</span><span class="fc">จับได้ '+(store.caught[i]||0)+'</span></div>'});
+  });
+  byId('ftable').innerHTML=h;
+}
+function renderFishing(){fishReset();updateFishSub();renderFishTable();setFishMsg('');paintAuto()}
+function pickW(arr){let r=Math.random()*arr.reduce((a,x)=>a+x.w,0);for(const x of arr){r-=x.w;if(r<=0)return x}return arr[0]}
+function endCycle(delay){
+  F.st='end';F.timers.forEach(clearTimeout);F.timers=[];cancelAnimationFrame(F.raf);
+  const b=byId('castBtn');b.disabled=true;
+  F.timers.push(setTimeout(()=>{
+    fishReset();
+    if(F.auto&&cur==='fishing')F.timers.push(setTimeout(()=>{if(F.st==='idle'&&cur==='fishing'&&F.auto)castClick()},900));
+  },delay));
+}
+function buildTicks(){
+  const m=maxDepth();byId('ptick').innerHTML=ZONES.filter(z=>z.d>0&&z.d<=m).map(z=>'<i style="left:'+(z.d/m*100)+'%" data-l="'+z.d+'"></i>').join('');
+}
+function startCharge(){
+  if(F.st!=='idle')return;
+  if(!unlimitedBait()&&store.bait<1){castClick();return}
+  F.st='charge';F.cs=performance.now();byId('power').hidden=false;buildTicks();
+  byId('castBtn').textContent='ปล่อยเพื่อเหวี่ยง!';
+  const loop=t=>{
+    if(F.st!=='charge')return;
+    const ph=((t-F.cs)%1600)/1600;F.pw=ph<.5?ph*2:2-ph*2;
+    const dm=Math.max(2,Math.round(Math.max(.04,F.pw)*maxDepth())),zn=zoneAt(dm).n;
+    byId('pfill').style.transform='scaleX('+F.pw.toFixed(3)+')';
+    byId('ptxt').textContent='ลึกประมาณ '+dm+' ม. · เขต'+zn;
+    byId('rig').style.transform='rotate('+(-F.pw*16).toFixed(1)+'deg)';
+    byId('depthHud').innerHTML='🌊 ลึก ~<b>'+dm+'</b> ม. · '+zn;
+    F.raf=requestAnimationFrame(loop);
+  };
+  F.raf=requestAnimationFrame(loop);
+}
+function releaseCharge(){if(F.st!=='charge')return;cancelAnimationFrame(F.raf);doCast(F.pw)}
+function castClick(){
+  if(F.st==='idle')doCast(F.auto?.85:.5);
+  else if(F.st==='bite')startReel();
+  else if(F.st==='reel')tapReel();
+}
+function doCast(p){
+  const b=byId('castBtn');
+  if(!unlimitedBait()){
+    if(store.bait<1){F.st='idle';byId('power').hidden=true;byId('rig').style.transform='';b.textContent='เหวี่ยงเบ็ด (กดค้าง)';setFishMsg('<b>เหยื่อหมดแล้ว</b><br>จบเลเวลเพื่อรับเหยื่อ (ดาวละ 2 อัน) หรือซื้อในร้านค้า<br><small>ได้สติกเกอร์ปลา เหยื่อจะไม่มีวันหมด</small>');return}
+    store.bait--;saveStore();paintWallet();updateFishSub();
+  }
+  const dm=Math.max(2,Math.round(Math.max(.04,p)*maxDepth()));F.dm=dm;F.hy=130+dm*4.5;
+  setFishMsg('');F.st='cast';b.disabled=true;b.textContent='กำลังเหวี่ยง...';byId('power').hidden=true;
+  byId('rig').style.transform='';
+  const o={duration:700,easing:'cubic-bezier(.3,.6,.4,1)',fill:'forwards'};
+  byId('bobOuter').animate([{transform:'translateY(-14px)'},{transform:'translateY(70px)'}],o);
+  byId('lineA').animate([{transform:'scaleY(.1)'},{transform:'scaleY(1)'}],o);
+  byId('rig').animate([{transform:'rotate(-'+(6+p*12).toFixed(0)+'deg)'},{transform:'rotate(6deg)',offset:.55},{transform:'rotate(0)'}],{duration:620,easing:'ease-out'});
+  tone(480+p*320,200,.25,'sine',.1);
+  F.timers.push(setTimeout(()=>{
+    const pt=pondPt(330,100);burst(pt[0],pt[1],false);
+    fxSplash(330,100,12+Math.round(p*10),1+p*.6);fxRipple(330,100,0,12);fxRipple(330,100,180,12);fxRipple(330,100,360,12);fxBubbles(330,104,3);tone(320,110,.16,'sine',.08);
+    F.st='desc';b.textContent='สายกำลังลง...';
+    const v=viewFor(dm);tone(620,140,Math.min(2.6,.6+dm*.012),'sine',.04);
+    tweenView(F.hy,v.y,v.h,Math.min(2800,600+dm*13),()=>{
+      if(F.st!=='desc')return;
+      F.st='wait';byId('pond').classList.add('wait');b.textContent='รอปลากินเบ็ด...';
+      byId('bobInner').animate([{transform:'translateY(0)'},{transform:'translateY(4px)'}],{duration:1300,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+      byId('shadowfish').animate([{opacity:0,transform:'translate(560px,'+(F.hy+48)+'px) scale(.8)'},{opacity:.32,transform:'translate(440px,'+(F.hy+28)+'px) scale(.9)',offset:.6},{opacity:.32,transform:'translate(400px,'+(F.hy+32)+'px) scale(.9)'}],{duration:2600,fill:'forwards',easing:'ease-in-out'});
+      F.timers.push(setTimeout(waitFx,500));
+      F.timers.push(setTimeout(fishBite,1500+Math.random()*3200));
+    });
+  },750));
+}
+function pondPt(x,y){const r=byId('pond').getBoundingClientRect();return[r.left+r.width*x/640,r.top+r.height*(y-F.vb.y)/F.vb.h]}
+function fishBite(){
+  const HY=F.hy;
+  F.fish=pickFish(F.dm);F.size=pickW(SIZES);F.st='bite';byId('pond').classList.remove('wait');
+  const sc=(F.fish.sc*F.size.vs*.9).toFixed(2),sh=byId('shadowfish');
+  sh.getAnimations().forEach(a=>a.cancel());
+  sh.animate([{opacity:.32,transform:'translate(400px,'+(HY+32)+'px) scale('+sc+')'},{opacity:.7,transform:'translate(372px,'+(HY+16)+'px) scale('+sc+')',offset:.5},{opacity:1,transform:'translate(338px,'+(HY+2)+'px) scale('+sc+')'}],{duration:340,fill:'forwards',easing:'cubic-bezier(.6,0,.9,.4)'});
+  F.timers.push(setTimeout(()=>{ if(F.st!=='bite')return;
+    sh.animate([{transform:'translate(338px,'+(HY+2)+'px) scale('+sc+') rotate(0)'},{transform:'translate(344px,'+(HY+8)+'px) scale('+sc+') rotate(10deg)'},{transform:'translate(334px,'+(HY-2)+'px) scale('+sc+') rotate(-10deg)'},{transform:'translate(340px,'+(HY+4)+'px) scale('+sc+') rotate(6deg)'}],{duration:420,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+    fxPulse(330,HY,'#ffd23f');fxBubbles(330,HY,7);
+  },340));
+  fxPulse(330,HY,'#fff');fxBubbles(330,HY,4);
+  if(!reduced){
+    byId('bobInner').getAnimations().forEach(a=>a.cancel());
+    byId('bobInner').animate([{transform:'translateY(0)'},{transform:'translateY(22px)',offset:.25},{transform:'translateY(2px)',offset:.55},{transform:'translateY(14px)',offset:.75},{transform:'translateY(0)'}],{duration:760,iterations:2,easing:'ease-out'});
+    byId('under').animate([{transform:'rotate(0)'},{transform:'rotate(.7deg)'},{transform:'rotate(-.7deg)'},{transform:'rotate(.4deg)'},{transform:'rotate(0)'}],{duration:260,iterations:6});
+    byId('pond').classList.remove('bitepulse');void byId('pond').offsetWidth;byId('pond').classList.add('bitepulse');
+  }
+  fxSplash(330,100,16,1.3);fxRipple(330,100,0,14);fxRipple(330,100,140,14);fxRipple(330,100,300,14);pondShake(5);
+  const bw=byId('bangw');bw.style.transform='translate(0,'+(HY-100)+'px)';
+  byId('bang').animate([{opacity:0,transform:'scale(.2) rotate(-20deg)'},{opacity:1,transform:'scale(1.45) rotate(10deg)',offset:.5},{opacity:1,transform:'scale(1) rotate(0)'}],{duration:320,fill:'forwards',easing:'ease-out'});
+  byId('depthHud').innerHTML='❗ <b>ปลากินเบ็ด!</b> กดดึงเร็วๆ';
+  const b=byId('castBtn');b.disabled=false;b.textContent='ดึง!';b.style.setProperty('--c','var(--sun)');
+  sfx.star();tone(260,520,.18,'triangle',.1);try{navigator.vibrate&&navigator.vibrate([60,40,90])}catch(e){}
+  F.timers.push(setTimeout(()=>{if(F.st==='bite')loseFish('<b>ปลาหนีไปแล้ว!</b> ต้องกดดึงให้ไวกว่านี้นะ')},Math.max(ROD[store.rodLv].bite,F.auto?2600:0)));
+}
+function startReel(){
+  F.timers.forEach(clearTimeout);F.timers=[];F.st='reel';
+  const R=ROD[store.rodLv],HY=F.hy;
+  const f=F.fish,sz=F.size,taps=Math.max(3,Math.round(f.taps*sz.tm));
+  F.gain=100/taps*R.gain;F.pull=f.pull*R.pull;F.prog=28;F.tapCount=0;
+  const now=performance.now();F.last=now;F.nextSurge=now+1300+Math.random()*1200;F.surgeUntil=0;
+  const w=f.sc*sz.vs;
+  F.hintText=w<.8?'ปลาตัวเล็ก ดึงเบาๆ ก็ขึ้น':w<1.2?'ปลาแรงดี กดรัวๆ!':w<1.8?'ปลาตัวใหญ่! กดเยอะๆ!':'ปลายักษ์!! กดรัวๆ สุดแรง!';
+  byId('catchbar').hidden=false;byId('ctext').textContent=F.hintText;byId('fill').style.width=F.prog+'%';
+  byId('depthHud').innerHTML='🎣 กำลังสู้กับ <b>'+(f.e)+'</b> ที่ลึก '+F.dm+' ม.';
+  const b=byId('castBtn');b.textContent='กดรัวๆ!';b.style.setProperty('--c','var(--mint)');
+  byId('bang').getAnimations().forEach(a=>a.cancel());byId('bang').style.opacity='0';
+  const sh=byId('shadowfish');sh.getAnimations().forEach(a=>a.cancel());sh.style.opacity='1';
+  const s=w*.9;
+  sh.animate([{transform:'translate(334px,'+(HY-6)+'px) scale('+s+') rotate(-8deg)'},{transform:'translate(352px,'+(HY+8)+'px) scale('+s+') rotate(8deg)'}],{duration:220,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+  byId('bobInner').getAnimations().forEach(a=>a.cancel());
+  byId('bobInner').animate([{transform:'translateY(0)'},{transform:'translateY(6px)'}],{duration:170,iterations:Infinity,direction:'alternate'});
+  F.raf=requestAnimationFrame(reelLoop);
+}
+function tapReel(){
+  if(F.st!=='reel')return;
+  F.prog=Math.min(100,F.prog+F.gain);F.tapCount++;
+  byId('rig').animate([{transform:'rotate(-2.4deg)'},{transform:'rotate(0)'}],{duration:110,easing:'ease-out'});
+  byId('ring'+(F.tapCount%2)).animate([{transform:'scale(.3)',opacity:.9},{transform:'scale(2.4)',opacity:0}],{duration:520,easing:'ease-out'});
+  fxSplash(334+Math.random()*16,F.hy,3,.7);fxSplash(334,100,2,.6);if(F.tapCount%2===0)fxBubbles(334,F.hy,1);
+  if(F.tapCount%3===0){const p=pondPt(330,F.hy);burst(p[0],p[1],false)}
+  byId('fill').style.width=F.prog+'%';
+  if(F.prog>=100)landFish();
+}
+function reelLoop(t){
+  if(F.st!=='reel')return;
+  const dt=Math.min(.05,(t-F.last)/1000);F.last=t;
+  let pull=F.pull;
+  if(t<F.surgeUntil)pull*=2.2;
+  else if(t>F.nextSurge){F.surgeUntil=t+700;F.nextSurge=t+2300+Math.random()*1600;surgeFx()}
+  F.prog-=pull*dt;
+  byId('fill').style.width=Math.max(0,F.prog)+'%';
+  if(F.prog<=0){loseFish('<b>ปลาหลุดไปแล้ว!</b> กดให้ถี่กว่านี้นะ ปลาตัวใหญ่ดึงแรง');return}
+  F.raf=requestAnimationFrame(reelLoop);
+}
+function surgeFx(){
+  byId('ctext').textContent='ปลาดึงแรง! กดรัวๆ!';byId('catchbar').classList.add('surge');
+  byId('bang').animate([{opacity:0,transform:'scale(.3)'},{opacity:1,transform:'scale(1.25)',offset:.3},{opacity:1,transform:'scale(1)',offset:.8},{opacity:0,transform:'scale(1)'}],{duration:700});
+  byId('rig').animate([{transform:'rotate(0)'},{transform:'rotate(-4.5deg)'},{transform:'rotate(3deg)'},{transform:'rotate(-3deg)'},{transform:'rotate(0)'}],{duration:500});
+  byId('under').animate([{transform:'rotate(0)'},{transform:'rotate(.9deg)'},{transform:'rotate(-.9deg)'},{transform:'rotate(0)'}],{duration:400});
+  fxSplash(336,F.hy,12,1.2);fxPulse(330,F.hy,'#ff9f43');fxRipple(336,100,0,16);pondShake(3);
+  F.timers.push(setTimeout(()=>{const cb=byId('catchbar');if(cb)cb.classList.remove('surge');if(F.st==='reel')byId('ctext').textContent=F.hintText},700));
+  try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
+}
+function loseFish(msg){
+  setFishMsg(msg);sfx.bad();
+  const HY=F.hy,sh=byId('shadowfish');sh.getAnimations().forEach(a=>a.cancel());sh.style.opacity='1';
+  fxSplash(336,HY,14,1.3);fxPulse(330,HY,'#ff6f61');
+  sh.animate([{transform:'translate(342px,'+HY+'px) scale(1)',opacity:.6},{transform:'translate(630px,'+(HY+43)+'px) scale(1)',opacity:0}],{duration:650,easing:'ease-in',fill:'forwards'});
+  byId('rig').animate([{transform:'rotate(5deg)'},{transform:'rotate(0)'}],{duration:420,easing:'ease-out'});
+  byId('depthHud').innerHTML='💨 ปลาหลุด';
+  tweenView(100,0,360,650);
+  endCycle(1100);
+}
+function landFish(){
+  const f=F.fish,sz=F.size,idx=FISHES.indexOf(f),coin=Math.max(1,Math.round(f.c*sz.m));
+  cancelAnimationFrame(F.raf);F.st='land';
+  store.coin+=coin;store.caught[idx]=(store.caught[idx]||0)+1;saveStore();paintWallet();
+  setFishMsg('<div class="catchcard"><span class="cemo">'+f.e+'</span><b>จับได้ '+(sz.t?sz.t+' ':'')+f.n+'!</b><span class="pill"><i class="coin"></i>+'+coin+' เหรียญ</span></div>');
+  byId('depthHud').innerHTML='🎉 ดึงขึ้นมาจากความลึก <b>'+F.dm+'</b> ม.';
+  sfx.good();
+  fxSplash(336,F.hy,16,1.3);fxPulse(330,F.hy,'#34e3b0');
+  tweenView(100,0,360,reduced?0:Math.min(1100,450+F.dm*6),()=>{
+    const pop=byId('catchPop'),S2=Math.min(2,Math.max(.9,f.sc*sz.vs*1.05));pop.textContent=f.e;pop.hidden=false;
+    pop.animate([{transform:'translate(-50%,70px) scale(.2)',opacity:0},{transform:'translate(-50%,-90px) scale('+S2+') rotate(-12deg)',opacity:1,offset:.45},{transform:'translate(-50%,-30px) scale('+(S2*.95)+') rotate(8deg)',opacity:1,offset:.75},{transform:'translate(-50%,50px) scale('+(S2*.6)+')',opacity:0}],{duration:1500,easing:'ease-out'}).onfinish=()=>{pop.hidden=true};
+    const pt=pondPt(330,100),x=pt[0],y=pt[1],r=byId('pond').getBoundingClientRect();
+    burst(x,y,true);setTimeout(()=>burst(x,y,true),380);
+    fxSplash(330,100,26,1.7);fxRipple(330,100,0,18);fxRipple(330,100,150,18);fxRipple(330,100,300,18);fxBubbles(330,104,6);pondShake(5);coinFly(x,y,Math.min(12,3+coin/12));
+    floatText('+'+coin+' เหรียญ',r.left+r.width/2,r.top+r.height*.42);
+    setTimeout(()=>tone(1200,1800,.2,'triangle',.1),120);
+    if(coin>=60)confetti(50);
+    renderFishTable();
+  });
+  endCycle(Math.min(1100,450+F.dm*6)+1900);
+}
+byId('pond').addEventListener('pointerdown',()=>{if(F.st==='reel')tapReel()});
+byId('castBtn').addEventListener('pointerdown',()=>{if(F.st==='idle')startCharge()});
+const relC=()=>{if(F.st==='charge')releaseCharge()};
+addEventListener('pointerup',relC,{passive:true});addEventListener('pointercancel',relC,{passive:true});
+document.addEventListener('keydown',e=>{
+  if(cur==='fishing'&&(e.key===' '||e.key==='Enter')){e.preventDefault();if(e.repeat)return;if(F.st==='idle')startCharge();else castClick()}
+});
+document.addEventListener('keyup',e=>{
+  if(cur==='fishing'&&(e.key===' '||e.key==='Enter')){e.preventDefault();relC()}
+});
+
+
+/* ===== ตู้กาชา: หยอดเหรียญมาก = โอกาสได้ของมากขึ้น วัดตามราคาของแต่ละชิ้น ===== */
+const GCOL=['#52c8f5','#34e3b0','#ffd23f','#ff8fc7','#a98bff','#ff9f43','#7ee0ff','#9be564'];
+const G={rot:0,busy:false,segs:[]};
+function gachaPool(){return shopItems().filter(x=>!x.max&&!(x.id==='bait3'&&unlimitedBait()))}
+const CONSUME=['food3','bait3','h5050','swap','shield'];
+function gachaProbs(c){
+  const items=gachaPool().map(x=>{const raw=Math.min(3,c/x.p),q=CONSUME.includes(x.id)?Math.max(1,Math.min(3,Math.floor(c/x.p))):1;return{it:x,raw,q}});
+  const R=items.reduce((a,x)=>a+x.raw,0),M=1;
+  items.forEach(x=>{x.p=x.raw/(R+M)});
+  return{items,miss:M/(R+M),R};
+}
+function prizeName(x){const id=x.it.id;return id==='food3'?'อาหารปลา ×'+3*x.q:id==='bait3'?'เหยื่อตกปลา ×'+3*x.q:(CONSUME.includes(id)&&x.q>1)?x.it.n+' ×'+x.q:x.it.n}
+function gArc(a0,a1,r){
+  const P=a=>[150+r*Math.sin(a*Math.PI/180),150-r*Math.cos(a*Math.PI/180)],p0=P(a0),p1=P(a1);
+  return 'M150 150 L'+p0[0].toFixed(2)+' '+p0[1].toFixed(2)+' A'+r+' '+r+' 0 '+(a1-a0>180?1:0)+' 1 '+p1[0].toFixed(2)+' '+p1[1].toFixed(2)+'Z';
+}
+function gDraw(c){
+  const pr=gachaProbs(c);let a=0;G.segs=[];let svg='';
+  const all=pr.items.map((x,i)=>({x,p:x.p,col:GCOL[i%GCOL.length],ic:x.it.ic})).concat([{x:null,p:pr.miss,col:'#35527a',ic:'💧'}]);
+  all.forEach(sg=>{const a1=a+sg.p*360;G.segs.push({a0:a,a1,x:sg.x});
+    svg+='<path d="'+gArc(a,a1,134)+'" fill="'+sg.col+'" stroke="#fff" stroke-width="2" stroke-opacity=".85"/>';
+    if(a1-a>13){const m=(a+a1)/2*Math.PI/180;svg+='<text class="gl" x="'+(150+95*Math.sin(m)).toFixed(1)+'" y="'+(150-95*Math.cos(m)).toFixed(1)+'">'+sg.ic+'</text>'}
+    a=a1});
+  byId('gwheel').innerHTML=svg;
+  byId('glegend').innerHTML=all.map(sg=>{const pc=Math.round(sg.p*1000)/10;
+    return '<div class="gr"><span class="em">'+sg.ic+'</span><span class="n">'+(sg.x?prizeName(sg.x):'พลาดรอบนี้ (คืน 25% = '+Math.ceil(c*.25)+' เหรียญ)')+'</span><span class="pc">'+pc+'%</span><span class="sw"><i style="width:'+Math.min(100,pc*2.2)+'%;background:'+sg.col+'"></i></span></div>'}).join('');
+  byId('gsum').innerHTML='โอกาสได้ของรางวัลรอบนี้ <b>'+Math.round((1-pr.miss)*100)+'%</b>'+((store.pity||0)>=4?' · <b>รอบนี้การันตีได้ของ!</b>':' · การันตีใน '+(5-(store.pity||0))+' รอบ ถ้าพลาดติด');
+  return pr;
+}
+function gRange(){
+  const r=byId('gcoin'),mx=Math.min(500,Math.floor(store.coin/5)*5);
+  r.disabled=mx<5||G.busy;r.max=Math.max(5,mx);
+  if(+r.value>mx)r.value=Math.max(5,mx);
+  byId('gcv').textContent=r.value;
+  byId('gspin').disabled=mx<5||G.busy;
+  if(mx<5)byId('gsum').innerHTML='ต้องมีเหรียญอย่างน้อย 5 เหรียญ ไปตกปลาก่อนนะ';
+  else gDraw(+r.value);
+}
+function renderGacha(){G.busy=false;byId('gres').innerHTML='';byId('gspin').textContent='หมุนวงล้อ!';gRange()}
+byId('gcoin').addEventListener('input',()=>{if(G.busy)return;byId('gcv').textContent=byId('gcoin').value;gDraw(+byId('gcoin').value);tone(500+(+byId('gcoin').value)*2,520+(+byId('gcoin').value)*2,.05,'sine',.05)});
+function gachaSpin(){
+  if(G.busy)return;
+  const c=+byId('gcoin').value;if(!(c>=5)||store.coin<c)return;
+  const pr=gachaProbs(c);
+  /* ตัดสินผล */
+  const pity=(store.pity||0)>=4;let r=Math.random()*(pity?pr.R:pr.R+1),win=null;
+  for(const x of pr.items){r-=x.raw;if(r<=0){win=x;break}}
+  if(!win&&pity)win=pr.items[0];
+  G.busy=true;store.coin-=c;saveStore();paintWallet();byId('gres').innerHTML='';byId('gspin').disabled=true;byId('gcoin').disabled=true;byId('gspin').textContent='กำลังหมุน...';
+  /* หาช่วงมุมของผลลัพธ์ แล้วหมุนให้ตรงลูกศร */
+  const sg=G.segs.find(z=>z.x===win)||G.segs[G.segs.length-1];
+  const th=sg.a0+(sg.a1-sg.a0)*(.15+Math.random()*.7);
+  const base=Math.ceil(G.rot/360)*360,final=base+360*5+(360-th);
+  const g=byId('gwheel'),dur=reduced?600:4600;
+  const an=g.animate([{transform:'rotate('+G.rot+'deg)'},{transform:'rotate('+final+'deg)'}],{duration:dur,easing:'cubic-bezier(.12,.75,.12,1)',fill:'forwards'});
+  let lastI=-1;const tk=setInterval(()=>{
+    const m=getComputedStyle(g).transform;if(!m||m==='none')return;const v=m.match(/matrix\(([^)]+)\)/);if(!v)return;
+    const p=v[1].split(',').map(Number),rot=(Math.atan2(p[1],p[0])*180/Math.PI+360)%360,t=(360-rot)%360;
+    const i=G.segs.findIndex(z=>t>=z.a0&&t<z.a1);if(i!==lastI){lastI=i;tone(900+Math.random()*200,500,.035,'square',.035)}
+  },45);
+  an.onfinish=()=>{
+    clearInterval(tk);G.rot=final%360;g.style.transform='rotate('+G.rot+'deg)';an.cancel();
+    let html;
+    if(win){
+      store.pity=0;const id=win.it.id,q=win.q;
+      if(id==='food3')store.food+=3*q;else if(id==='bait3')store.bait+=3*q;else if(id==='rodUp')store.rodLv=Math.min(4,store.rodLv+1);else if(id==='lineUp')store.lineLv=Math.min(4,store.lineLv+1);else store.items[id]=(store.items[id]||0)+q;
+      html='<div class="gp"><span class="e">'+win.it.ic+'</span><b>ได้รับ '+prizeName(win)+'!</b></div>';
+      sfx.good();setTimeout(()=>sfx.star(),250);confetti(win.it.p>=100?120:60);if(win.it.p>=100)fireworks(2600);
+    }else{
+      const back=Math.ceil(c*.25);store.coin+=back;store.pity=(store.pity||0)+1;
+      html='<div class="gp"><span class="e">💧</span><b>เสียดาย! คืนเหรียญ '+back+' อัน</b></div>';sfx.bad();
+    }
+    saveStore();paintWallet();byId('gres').innerHTML=html;G.busy=false;byId('gspin').textContent='หมุนอีกครั้ง!';gRange();
+  };
+}
+/* ===== ร้านค้า ===== */
+const SHOP=[
+  {id:'food3',ic:'🍤',n:'อาหารปลา ×3',d:'ให้ปลากินเพื่อขอคำใบ้ได้ 3 ครั้ง',p:30},
+  {id:'h5050',ic:'🎏',n:'ปลาตัดช้อย',d:'ตัดตัวเลือกที่ผิดออก 2 ข้อ (ใช้ตอนข้อเลือกตอบ)',p:45},
+  {id:'swap',ic:'🔄',n:'ปลาสลับโจทย์',d:'เปลี่ยนเป็นโจทย์ข้อใหม่ ตัวเลขใหม่',p:40},
+  {id:'bait3',ic:'🐛',n:'เหยื่อตกปลา ×3',d:'ใช้ปล่อยเบ็ดได้ 3 ครั้ง (ได้สติกเกอร์ปลาแล้วเหยื่อจะไม่มีวันหมด)',p:45},
+  {id:'shield',ic:'🐢',n:'โล่เต่าทะเล',d:'ตอบผิดตอนที่ถูกต่อเนื่อง 2 ข้อขึ้นไป คะแนนต่อเนื่องไม่หาย (ใช้เองอัตโนมัติ)',p:50}
+];
+const owned=id=>id==='food3'?store.food:id==='bait3'?store.bait:store.items[id]||0;
+function shopItems(){
+  const a=SHOP.slice(),r=store.rodLv,l=store.lineLv;
+  a.push(r<4?{id:'rodUp',ic:'🎣',n:'อัปเกรดเบ็ด: '+ROD[r+1].n,d:'ดึงปลาง่ายขึ้น แถบดึงยาวขึ้น ปลากินเบ็ดนานขึ้น ('+ROD[r].n+' → '+ROD[r+1].n+')',p:ROD[r+1].p,own:'ตอนนี้: '+ROD[r].n+' (ระดับ '+(r+1)+'/5)'}
+    :{id:'rodUp',ic:'🎣',n:ROD[4].n,d:'เบ็ดระดับสูงสุดแล้ว',p:0,max:1,own:'ระดับ 5/5'});
+  a.push(l<4?{id:'lineUp',ic:'🪢',n:'อัปเกรดสาย: '+LINE[l+1].n,d:'ปล่อยสายได้ลึกถึง '+LINE[l+1].m+' ม. เจอปลาหายากและปลาตัวใหม่ตามความลึก',p:LINE[l+1].p,own:'ตอนนี้: '+LINE[l].n+' ลึกสุด '+LINE[l].m+' ม. (ระดับ '+(l+1)+'/5)'}
+    :{id:'lineUp',ic:'🪢',n:LINE[4].n,d:'สายระดับสูงสุดแล้ว ตกได้ลึก 200 ม.',p:0,max:1,own:'ระดับ 5/5'});
+  return a;
+}
+function renderShop(){
+  const unl=unlimitedBait();
+  byId('shopList').innerHTML=shopItems().map((s,i)=>{
+    const sold=s.max||(s.id==='bait3'&&unl),can=store.coin>=s.p&&!sold;
+    const own=s.own||(s.id==='bait3'&&unl?'เหยื่อไม่มีวันหมดแล้ว':'มีอยู่ '+owned(s.id));
+    return '<div class="item rise'+(s.max?' maxed':'')+'" style="--i:'+i+'"><span class="ic">'+s.ic+'</span><h3>'+s.n+'</h3><p>'+s.d+'</p>'+
+      '<span class="own">'+own+'</span>'+
+      '<div class="buyrow">'+(s.max?'':'<span class="price"><i class="coin"></i>'+s.p+'</span>')+
+      '<button class="bub" style="--c:var(--sun)" data-act="buy" data-id="'+s.id+'"'+(can?'':' disabled')+'>'+(s.max?'สูงสุดแล้ว':sold?'ไม่ต้องซื้อ':'ซื้อ')+'</button></div></div>';
+  }).join('');
+}
+function buy(id){
+  const s=shopItems().find(x=>x.id===id);if(!s||s.max||store.coin<s.p||(id==='bait3'&&unlimitedBait()))return;
+  store.coin-=s.p;
+  if(id==='food3')store.food+=3;else if(id==='bait3')store.bait+=3;else if(id==='rodUp')store.rodLv++;else if(id==='lineUp')store.lineLv++;else store.items[id]=(store.items[id]||0)+1;
+  saveStore();paintWallet();sfx.good();confetti(18);toast('ซื้อ '+s.n+' แล้ว!',2200);renderShop();
+}
+
+/* ---- ปุ่มต่างๆ (delegation) ---- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.k){press(t.dataset.k);return}
+  if(t.dataset.stk!==undefined){showStkInfo(+t.dataset.stk);return}
+  if(t.dataset.slot){if(!S.answered){S.slot=t.dataset.slot;paintEntry()}return}
+  if(t.dataset.ch!==undefined){answerChoice(t);return}
+  const a=t.dataset.act;if(!a)return;
+  if(a==='stage'){const i=+t.dataset.i;if(stageLocked(i)){toast('ปลดล็อกด่านบอสเมื่อสะสมดาวครบ '+BOSS_NEED+' ดวง<br>ตอนนี้มี '+totalStars()+' ดวง ไปเล่นด่านอื่นก่อนนะ');return}S.stage=i;renderLevels();show('levels')}
+  else if(a==='learn'){S.level=+t.dataset.i;renderLesson();show('lesson')}
+  else if(a==='play'){S.level=+t.dataset.i;startPlay()}
+  else if(a==='newex'){renderLesson();$('#lessonCard').animate([{opacity:.3},{opacity:1}],{duration:300})}
+  else if(a==='startplay'){startPlay()}
+  else if(a==='practice'){startPractice()}
+  else if(a==='hint'){giveHint(false)}else if(a==='use5050'){use5050()}else if(a==='swap'){swapQ()}else if(a==='music'){musicOn=!musicOn;try{localStorage.setItem('kmg-music',musicOn?'1':'0')}catch(e){}paintSound();if(musicOn)musStart();else musStop()}else if(a==='tut'){window.restartTutorial()}else if(a==='gofish'){renderFishing();show('fishing')}else if(a==='gogacha'){renderGacha();show('gacha')}else if(a==='gspin'){gachaSpin()}else if(a==='goshop'){renderShop();show('shop')}else if(a==='buy'){buy(t.dataset.id)}else if(a==='cast'){castClick()}else if(a==='auto'){F.auto=!F.auto;paintAuto();if(F.auto&&F.st==='idle')castClick()}
+  else if(a==='next'){next()}
+  else if(a==='again'){startPlay()}
+  else if(a==='nextlv'){S.level++;renderLesson();show('lesson')}
+  else if(a==='tolevels'){renderLevels();show('levels')}
+});
+$('#backBtn').addEventListener('click',()=>{
+  const p=PARENT[cur];if(!p)return;
+  if(p==='intro'){buildTitle();show('intro')}
+  else if(p==='stages'){renderStages();show('stages')}
+  else{renderLevels();show('levels')}
+});
+$('#soundBtn').addEventListener('click',()=>{soundOn=!soundOn;try{localStorage.setItem('kmg-sound',soundOn?'1':'0')}catch(e){}paintSound();if(soundOn)musStart();else musStop()});
+document.addEventListener('keydown',e=>{
+  if(cur!=='play'||S.answered)return;
+  const q=S.qs[S.qi];if(!q||q.mode!=='type')return;
+  if(/^\d$/.test(e.key))press(e.key);
+  else if(e.key==='Backspace')press('del');
+  else if(e.key==='Enter'){e.preventDefault();press('ok')}
+  else if(q.kind==='frac'&&(e.key==='Tab'||e.key==='/')){e.preventDefault();S.slot=S.slot==='n'?'d':'n';paintEntry()}
+});
+document.addEventListener('keydown',e=>{
+  if(cur==='play'&&S.answered&&e.key==='Enter'){const b=$('[data-act="next"]');if(b)b.click()}
+});
+
+
+/* ===== สอนเล่นแบบนำพา (ทุกครั้งที่เปิดเกม) ===== */
+const TUT={on:NEWP,i:0,t0:performance.now()+2300,spot:null,hand:null,bub:null,fin:false};
+const TSTEPS=[
+ {scr:'intro',sel:'#startBtn',txt:'ยินดีต้อนรับสู่ "คณิตเหมือนเล่นเกม"! แตะปุ่มนี้เพื่อเริ่มผจญภัยใต้ทะเล',click:1},
+ {scr:'stages',sel:'.stage',txt:'นี่คือ "ด่าน" แต่ละด่านคือหมวดคณิตศาสตร์ ลองแตะด่านแรกดู',click:1},
+ {scr:'levels',sel:'.indbox',txt:'กล่องนี้บอก "ตัวชี้วัด" ว่าด่านนี้เรียนเรื่องอะไรตามหลักสูตร สสวท.',info:1},
+ {scr:'levels',sel:'[data-act=learn]',txt:'แต่ละด่านมีเลเวลจากง่ายไปยาก กด "เรียน" เพื่อดูบทเรียนก่อนเล่น',click:1},
+ {scr:'lesson',sel:'[data-act=practice]',txt:'อ่านบทเรียนแล้ว มาลองฝึกกันก่อน ไม่นับดาว ไม่เสียอะไร กดเลย!',click:1},
+ {scr:'play',sel:'.choices,.entry,.frentry',txt:'อ่านโจทย์ แล้วเลือกคำตอบที่ถูกต้อง (กรอบเหลืองด้านล่างมี "วิธีคิด" ช่วยอยู่)',until:()=>S.answered},
+ {scr:'play',sel:'[data-act=next]',txt:'ดูวิธีทำ แล้วกด "ข้อต่อไป" ได้เลย',click:1,cond:()=>S.answered}
+];
+(function(){
+  const mk=(tag,id)=>{const e=document.createElement(tag);e.id=id;document.body.appendChild(e);return e};
+  TUT.spot=mk('div','tutSpot');TUT.hand=mk('div','tutHand');TUT.bub=mk('div','tutBub');TUT.hand.textContent='👆';
+  [TUT.spot,TUT.hand,TUT.bub].forEach(e=>e.hidden=true);
+  const vis=el=>{if(!el)return false;const r=el.getBoundingClientRect();return r.width>4&&r.height>4&&getComputedStyle(el).visibility!=='hidden'};
+  function end(){TUT.on=false;try{localStorage.setItem('kmg-tut','1')}catch(e){}[TUT.spot,TUT.hand,TUT.bub].forEach(e=>e.hidden=true)}
+  function finale(){
+    TUT.fin=true;TUT.spot.hidden=true;TUT.hand.hidden=true;
+    TUT.bub.hidden=false;TUT.bub.style.top='28%';
+    TUT.bub.innerHTML='<div class="tn">เยี่ยมมาก!</div><p class="tt">ตอบถูกได้ <b>อาหารปลา</b> ไปขอคำใบ้ · ตกปลาได้ <b>เหรียญ</b> ไปซื้อของในร้านค้า · ได้ 3 ดาวรับ <b>สติกเกอร์</b> · เล่นต่อได้เลย สนุกนะ!</p><div class="row"><button class="bub" style="--c:var(--sun)" id="tutOk">เข้าใจแล้ว</button></div>';
+    $('#tutOk').onclick=end;
+  }
+  function advance(){TUT.i++;TUT.clicked=0;if(TUT.i>=TSTEPS.length)finale()}
+  function place(el,st){
+    const r=el.getBoundingClientRect(),pad=8,sp=TUT.spot;
+    sp.hidden=false;sp.style.left=(r.left-pad)+'px';sp.style.top=(r.top-pad)+'px';sp.style.width=(r.width+pad*2)+'px';sp.style.height=(r.height+pad*2)+'px';
+    sp.style.borderRadius=(parseFloat(getComputedStyle(el).borderTopLeftRadius)||18)+pad+'px';
+    const hand=TUT.hand;hand.hidden=!st.click;
+    if(st.click){hand.style.left=(r.left+r.width/2)+'px';hand.style.top=(r.top+r.height/2+8)+'px'}
+    const bub=TUT.bub;bub.hidden=false;
+    if(TUT.bk!==TUT.i){TUT.bk=TUT.i;bub.innerHTML='<div class="tn">ขั้นตอนที่ '+(TUT.i+1)+' / '+TSTEPS.length+'</div><p class="tt">'+st.txt+'</p><div class="row">'+(st.info?'<button class="bub" style="--c:var(--sun)" id="tutNext">ต่อไป</button>':'')+'<button class="ghost" id="tutSkip">ข้ามการสอน</button></div>';
+    $('#tutSkip').onclick=end;const nx=$('#tutNext');if(nx)nx.onclick=advance}
+    const bh=bub.offsetHeight,below=innerHeight-r.bottom-pad,above=r.top-pad;
+    bub.style.top=(below>bh+24?r.bottom+pad+14:above>bh+24?r.top-pad-bh-14:Math.max(12,innerHeight-bh-14))+'px';
+  }
+  let lastKey='';
+  function tick(){
+    if(!TUT.on||TUT.fin||performance.now()<TUT.t0)return;
+    const st=TSTEPS[TUT.i];if(!st)return;
+    if(st.until&&cur===st.scr&&st.until()){advance();return}
+    const el=cur===st.scr&&(!st.cond||st.cond())?document.querySelector(st.sel):null;
+    if(!vis(el)||document.querySelector('.screen.out')){TUT.spot.hidden=true;TUT.hand.hidden=true;if(cur!==st.scr||!el){TUT.bub.hidden=true;TUT.bk=-1}return}
+    const key=TUT.i+'|'+Math.round(el.getBoundingClientRect().top)+'|'+innerWidth;
+    const r=el.getBoundingClientRect();
+    if(r.top<60||r.bottom>innerHeight-20){if(r.height<innerHeight*.7)el.scrollIntoView({block:'center',behavior:'smooth'})}
+    place(el,st);lastKey=key;
+  }
+  setInterval(tick,150);
+  addEventListener('resize',tick);
+  /* กรองการแตะ: ให้แตะได้เฉพาะจุดที่กำลังสอน */
+  function guard(e){
+    if(!TUT.on||performance.now()<TUT.t0)return;
+    const t=e.target;if(!t||!t.closest)return;
+    if(t.closest('#tutBub'))return;
+    const st=TSTEPS[TUT.i];
+    if(TUT.fin){e.stopPropagation();e.preventDefault();return}
+    if(!st){return}
+    const tg=cur===st.scr&&!st.info?document.querySelector(st.sel):null;
+    if(tg&&tg.contains(t)&&(!st.cond||st.cond())){if(e.type==='click'&&st.click)setTimeout(advance,0);return}
+    if(t.closest('#soundBtn'))return;
+    e.stopPropagation();e.preventDefault();
+    if(e.type==='click'&&TUT.bub&&!reduced)TUT.bub.animate([{transform:'translateX(-50%) scale(1)'},{transform:'translateX(-50%) scale(1.04)'},{transform:'translateX(-50%) scale(1)'}],{duration:260});
+  }
+  document.addEventListener('click',guard,true);
+  window.restartTutorial=function(){TUT.on=true;TUT.i=0;TUT.fin=false;TUT.t0=0;buildTitle();show('intro')};
+})();
+
+/* ===== ปรับคุณภาพอัตโนมัติ ให้ลื่นในเครื่องช้า ===== */
+(function(){
+  const root=document.documentElement;
+  if((navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||(navigator.deviceMemory&&navigator.deviceMemory<=2))root.classList.add('lite');
+  document.addEventListener('visibilitychange',()=>root.classList.toggle('paused',document.hidden));
+  let rounds=0;
+  function measure(){
+    if(document.hidden){setTimeout(measure,2000);return}
+    let n=0,t0=0;
+    (function f(t){if(!t0)t0=t;n++;if(t-t0<2200){requestAnimationFrame(f);return}
+      const fps=n/((t-t0)/1000);
+      if(fps<46&&!root.classList.contains('lite'))root.classList.add('lite');
+      else if(fps<38&&!root.classList.contains('lite2'))root.classList.add('lite2');
+      if(++rounds<3)setTimeout(measure,2500);
+    })(performance.now());
+  }
+  setTimeout(measure,2500);
+})();
+
+paintSound();buildTitle();
+})();
+</script></body></html>
